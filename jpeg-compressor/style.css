@@ -128,6 +128,33 @@ h2 {
 
 h2 + p { margin-top: .55rem; }
 
+.pipeline {
+  margin: 1.75rem 0 0;
+  padding-inline-start: 1.65rem;
+}
+
+.pipeline li {
+  min-width: 0;
+  padding-inline-start: .35rem;
+}
+
+.pipeline li + li {
+  margin-top: clamp(1.45rem, 3.5vw, 2.4rem);
+  padding-top: clamp(1.45rem, 3.5vw, 2.4rem);
+  border-top: 1px solid var(--line);
+}
+
+.pipeline li::marker {
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.pipeline h3 {
+  margin: 0 0 .3rem;
+  font-size: clamp(1.12rem, 2vw, 1.25rem);
+  line-height: 1.35;
+}
+
 .code {
   margin-top: 1.1rem;
   border: 1px solid #30483f;
@@ -162,6 +189,8 @@ pre {
 pre code { font: inherit; }
 .keyword { color: #f6c591; }
 .function { color: #a5e7d0; }
+.literal { color: #ffe2a5; }
+.comment { color: #b3c7b8; }
 
 .demo-heading {
   display: flex;

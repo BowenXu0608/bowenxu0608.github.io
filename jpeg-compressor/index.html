@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="用 C++ 从零实现的基线 JPEG 编码器，将 24 位 BMP 转换为 JPEG。查看量化源码，对比实际压缩前后的图像。">
+  <meta name="description" content="用 C++ 从零实现的基线 JPEG 编码器。查看从读取 24 位 BMP 到写出 JPEG 的完整流程，并对比实际压缩结果。">
   <title>BMP 转 JPEG 压缩器</title>
   <link rel="alternate" hreflang="zh-CN" href="index.html">
   <link rel="alternate" hreflang="en" href="en.html">
@@ -29,21 +29,508 @@
 
     <section class="method" aria-labelledby="method-title">
       <h2 id="method-title">编码实现</h2>
-      <p>像素转为 YCbCr，用 4:2:0 对色度降采样，再对每个 8×8 块做离散余弦变换（DCT）。量化把系数除以表中对应值再取整。量化产生的连续零值可在之字形扫描后用游程和霍夫曼编码压缩。</p>
-      <figure class="code">
-        <figcaption>
-          <span>亮度量化</span>
-          <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/jpeg_algo.h#L71-L78">jpeg_algo.h</a>
-        </figcaption>
-        <pre tabindex="0"><code><span class="keyword">void</span> <span class="function">performQuantizationY</span>(<span class="keyword">double</span> dctCoeffs[8][8], <span class="keyword">int</span> quantizedBlock[8][8]) {
-    <span class="keyword">for</span> (<span class="keyword">int</span> i = 0; i &lt; 8; ++i) {
-        <span class="keyword">for</span> (<span class="keyword">int</span> j = 0; j &lt; 8; ++j) {
+      <p>从 24 位 BMP 到基线 JPEG，共九步。每个代码块都链接到仓库中对应的源码行。 <a href="assets/encoder-LICENSE.txt">查看代码许可证</a></p>
+      <ol class="pipeline">
+        <li id="read-bmp">
+          <h3>读取 BMP</h3>
+          <p>先读文件头和信息头，检查 BMP 签名并取得尺寸。像素按 24 位、从底向上的 BMP 布局读取。每行跳过对齐填充，翻转行顺序，再把 BGR 字节重排为 RGB。</p>
+          <figure class="code">
+            <figcaption>
+              <span>文件头、行对齐与像素读取</span>
+              <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/main.cpp#L30-L64">main.cpp · 30–64</a>
+            </figcaption>
+            <pre tabindex="0"><code>BMPFileHeader fileHeader;
+BMPInfoHeader infoHeader;
+file.<span class="function">read</span>((<span class="keyword">char</span>*)&amp;fileHeader, <span class="function">sizeof</span>(fileHeader));
+file.<span class="function">read</span>((<span class="keyword">char</span>*)&amp;infoHeader, <span class="function">sizeof</span>(infoHeader));
 
-            quantizedBlock[i][j] = std::round(dctCoeffs[i][j] / Q_Luminance[i][j]);
+<span class="keyword">if</span> (fileHeader.fileType != <span class="literal">0x4D42</span>) {
+    cerr &lt;&lt; <span class="literal">"Error: Not a BMP file."</span> &lt;&lt; endl;
+    <span class="keyword">return</span> 1;
+}
+
+<span class="keyword">int</span> width = infoHeader.width;
+<span class="keyword">int</span> height = infoHeader.height;
+<span class="keyword">int</span> rowPadding = (4 - (width * 3) % 4) % 4;
+
+cout &lt;&lt; <span class="literal">"Reading BMP: "</span> &lt;&lt; width &lt;&lt; <span class="literal">"x"</span> &lt;&lt; height &lt;&lt; endl;
+
+vector&lt;uint8_t&gt; <span class="function">rgbData</span>(width * height * 3);
+vector&lt;uint8_t&gt; <span class="function">rowBuffer</span>(width * 3);
+
+<span class="keyword">for</span> (<span class="keyword">int</span> i = 0; i &lt; height; ++i) {
+    file.<span class="function">read</span>((<span class="keyword">char</span>*)rowBuffer.<span class="function">data</span>(), width * 3);
+    file.<span class="function">seekg</span>(rowPadding, ios::cur);
+
+    <span class="keyword">int</span> targetRow = height - 1 - i;
+    <span class="keyword">for</span> (<span class="keyword">int</span> j = 0; j &lt; width; ++j) {
+        uint8_t b = rowBuffer[j * 3 + 0];
+        uint8_t g = rowBuffer[j * 3 + 1];
+        uint8_t r = rowBuffer[j * 3 + 2];
+
+        <span class="keyword">int</span> targetIndex = (targetRow * width + j) * 3;
+        rgbData[targetIndex + 0] = r;
+        rgbData[targetIndex + 1] = g;
+        rgbData[targetIndex + 2] = b;
+    }
+}</code></pre>
+          </figure>
+        </li>
+        <li id="color-transform">
+          <h3>RGB 转 YCbCr</h3>
+          <p>每个 RGB 像素经加权计算得到亮度 Y 和两个色度分量 Cb、Cr。色度加 128 偏移，三个分量都限制到 0–255。</p>
+          <figure class="code">
+            <figcaption>
+              <span>YCbCr 分量计算</span>
+              <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/jpeg_algo.h#L14-L30">jpeg_algo.h · 14–30</a>
+            </figcaption>
+            <pre tabindex="0"><code><span class="keyword">struct</span> YCbCr {
+    <span class="keyword">unsigned</span> <span class="keyword">char</span> y;
+    <span class="keyword">unsigned</span> <span class="keyword">char</span> cb;
+    <span class="keyword">unsigned</span> <span class="keyword">char</span> cr;
+};
+
+YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
+    YCbCr color;
+    <span class="keyword">double</span> y = 0.299 * p.red + 0.587 * p.green + 0.114 * p.blue;
+    <span class="keyword">double</span> cb = -0.1687 * p.red - 0.3313 * p.green + 0.5 * p.blue + 128.0;
+    <span class="keyword">double</span> cr = 0.5 * p.red - 0.4187 * p.green - 0.0813 * p.blue + 128.0;
+
+    color.y = (<span class="keyword">unsigned</span> <span class="keyword">char</span>)(std::<span class="function">max</span>(0.0, std::<span class="function">min</span>(255.0, y)));
+    color.cb = (<span class="keyword">unsigned</span> <span class="keyword">char</span>)(std::<span class="function">max</span>(0.0, std::<span class="function">min</span>(255.0, cb)));
+    color.cr = (<span class="keyword">unsigned</span> <span class="keyword">char</span>)(std::<span class="function">max</span>(0.0, std::<span class="function">min</span>(255.0, cr)));
+    <span class="keyword">return</span> color;
+}</code></pre>
+          </figure>
+        </li>
+        <li id="chroma-subsampling">
+          <h3>4:2:0 色度降采样</h3>
+          <p>图像按 16×16 最小编码单元（MCU）扫描。每个单元保留四个 8×8 的 Y 块。每组 2×2 像素对 Cb、Cr 各取一个均值，因此每个色度通道各得到一个 8×8 块。超出图像范围的位置使用边缘像素，三个分量在进 DCT 前均减去 128。</p>
+          <figure class="code">
+            <figcaption>
+              <span>MCU 划分、边缘处理与色度平均</span>
+              <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/main.cpp#L67-L117">main.cpp · 67–117</a>
+            </figcaption>
+            <pre tabindex="0"><code><span class="keyword">for</span> (<span class="keyword">int</span> mcuY = 0; mcuY &lt; height; mcuY += 16) {
+    <span class="keyword">for</span> (<span class="keyword">int</span> mcuX = 0; mcuX &lt; width; mcuX += 16) {
+
+        <span class="keyword">double</span> blockY_TL[8][8] = { 0 }; <span class="keyword">double</span> blockY_TR[8][8] = { 0 };
+        <span class="keyword">double</span> blockY_BL[8][8] = { 0 }; <span class="keyword">double</span> blockY_BR[8][8] = { 0 };
+        <span class="keyword">double</span> blockCb[8][8] = { 0 };   <span class="keyword">double</span> blockCr[8][8] = { 0 };
+
+        <span class="keyword">for</span> (<span class="keyword">int</span> y = 0; y &lt; 16; y += 2) {
+            <span class="keyword">for</span> (<span class="keyword">int</span> x = 0; x &lt; 16; x += 2) {
+
+                <span class="keyword">int</span> realY0 = std::<span class="function">min</span>(mcuY + y, height - 1);
+                <span class="keyword">int</span> realY1 = std::<span class="function">min</span>(mcuY + y + 1, height - 1);
+                <span class="keyword">int</span> realX0 = std::<span class="function">min</span>(mcuX + x, width - 1);
+                <span class="keyword">int</span> realX1 = std::<span class="function">min</span>(mcuX + x + 1, width - 1);
+
+                <span class="keyword">int</span> idx00 = (realY0 * width + realX0) * 3;
+                <span class="keyword">int</span> idx01 = (realY0 * width + realX1) * 3;
+                <span class="keyword">int</span> idx10 = (realY1 * width + realX0) * 3;
+                <span class="keyword">int</span> idx11 = (realY1 * width + realX1) * 3;
+
+                Pixel p00 = { rgbData[idx00 + 2], rgbData[idx00 + 1], rgbData[idx00] };
+                Pixel p01 = { rgbData[idx01 + 2], rgbData[idx01 + 1], rgbData[idx01] };
+                Pixel p10 = { rgbData[idx10 + 2], rgbData[idx10 + 1], rgbData[idx10] };
+                Pixel p11 = { rgbData[idx11 + 2], rgbData[idx11 + 1], rgbData[idx11] };
+
+                YCbCr ycbcr00 = <span class="function">rgbToYCbCr</span>(p00);
+                YCbCr ycbcr01 = <span class="function">rgbToYCbCr</span>(p01);
+                YCbCr ycbcr10 = <span class="function">rgbToYCbCr</span>(p10);
+                YCbCr ycbcr11 = <span class="function">rgbToYCbCr</span>(p11);
+
+                <span class="keyword">if</span> (y &lt; 8 &amp;&amp; x &lt; 8) {
+                    blockY_TL[y][x] = ycbcr00.y - 128.0;         blockY_TL[y][x + 1] = ycbcr01.y - 128.0;
+                    blockY_TL[y + 1][x] = ycbcr10.y - 128.0;     blockY_TL[y + 1][x + 1] = ycbcr11.y - 128.0;
+                }
+                <span class="keyword">else</span> <span class="keyword">if</span> (y &lt; 8 &amp;&amp; x &gt;= 8) {
+                    blockY_TR[y][x - 8] = ycbcr00.y - 128.0;     blockY_TR[y][x - 7] = ycbcr01.y - 128.0;
+                    blockY_TR[y + 1][x - 8] = ycbcr10.y - 128.0; blockY_TR[y + 1][x - 7] = ycbcr11.y - 128.0;
+                }
+                <span class="keyword">else</span> <span class="keyword">if</span> (y &gt;= 8 &amp;&amp; x &lt; 8) {
+                    blockY_BL[y - 8][x] = ycbcr00.y - 128.0;     blockY_BL[y - 8][x + 1] = ycbcr01.y - 128.0;
+                    blockY_BL[y - 7][x] = ycbcr10.y - 128.0;     blockY_BL[y - 7][x + 1] = ycbcr11.y - 128.0;
+                }
+                <span class="keyword">else</span> {
+                    blockY_BR[y - 8][x - 8] = ycbcr00.y - 128.0; blockY_BR[y - 8][x - 7] = ycbcr01.y - 128.0;
+                    blockY_BR[y - 7][x - 8] = ycbcr10.y - 128.0; blockY_BR[y - 7][x - 7] = ycbcr11.y - 128.0;
+                }
+
+                blockCb[y / 2][x / 2] = ((ycbcr00.cb + ycbcr01.cb + ycbcr10.cb + ycbcr11.cb) / 4.0) - 128.0;
+                blockCr[y / 2][x / 2] = ((ycbcr00.cr + ycbcr01.cr + ycbcr10.cr + ycbcr11.cr) / 4.0) - 128.0;
+            }
+        }</code></pre>
+          </figure>
+        </li>
+        <li id="dct">
+          <h3>8×8 离散余弦变换</h3>
+          <p>对每个分量块做二维 DCT，把像素值转换为 64 个空间频率系数。左上角的 DC 系数反映整块的平均值，其余 AC 系数描述不同方向和频率上的变化。</p>
+          <figure class="code">
+            <figcaption>
+              <span>二维 DCT</span>
+              <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/jpeg_algo.h#L32-L47">jpeg_algo.h · 32–47</a>
+            </figcaption>
+            <pre tabindex="0"><code><span class="keyword">void</span> <span class="function">performDCT</span>(<span class="keyword">double</span> input[8][8], <span class="keyword">double</span> output[8][8]) {
+    <span class="keyword">double</span> cu, cv, sum;
+    <span class="keyword">for</span> (<span class="keyword">int</span> u = 0; u &lt; 8; ++u) {
+        <span class="keyword">for</span> (<span class="keyword">int</span> v = 0; v &lt; 8; ++v) {
+            <span class="keyword">if</span> (u == 0) cu = 1.0 / <span class="function">sqrt</span>(2.0); <span class="keyword">else</span> cu = 1.0;
+            <span class="keyword">if</span> (v == 0) cv = 1.0 / <span class="function">sqrt</span>(2.0); <span class="keyword">else</span> cv = 1.0;
+            sum = 0.0;
+            <span class="keyword">for</span> (<span class="keyword">int</span> x = 0; x &lt; 8; ++x) {
+                <span class="keyword">for</span> (<span class="keyword">int</span> y = 0; y &lt; 8; ++y) {
+                    sum += input[x][y] * <span class="function">cos</span>((2 * x + 1) * u * PI / 16.0) * <span class="function">cos</span>((2 * y + 1) * v * PI / 16.0);
+                }
+            }
+            output[u][v] = 0.25 * cu * cv * sum;
         }
     }
 }</code></pre>
-      </figure>
+          </figure>
+        </li>
+        <li id="quantization">
+          <h3>量化亮度与色度系数</h3>
+          <p>Y 使用亮度量化表，Cb 和 Cr 共用色度量化表。每个系数除以表中对应值再取整。细节分量中幅值较小的系数会变成零，为后续编码减少数据量。</p>
+          <figure class="code">
+            <figcaption>
+              <span>两张固定量化表与量化函数</span>
+              <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/jpeg_algo.h#L49-L87">jpeg_algo.h · 49–87</a>
+            </figcaption>
+            <pre tabindex="0"><code><span class="keyword">const</span> <span class="keyword">int</span> Q_Luminance[8][8] = {
+    { 16,  11,  10,  16,  24,  40,  51,  61 },
+    { 12,  12,  14,  19,  26,  58,  60,  55 },
+    { 14,  13,  16,  24,  40,  57,  69,  56 },
+    { 14,  17,  22,  29,  51,  87,  80,  62 },
+    { 18,  22,  37,  56,  68, 109, 103,  77 },
+    { 24,  35,  55,  64,  81, 104, 113,  92 },
+    { 49,  64,  78,  87, 103, 121, 120, 101 },
+    { 72,  92,  95,  98, 112, 100, 103,  99 }
+};
+
+<span class="keyword">const</span> <span class="keyword">int</span> Q_Chrominance[8][8] = {
+    { 17,  18,  24,  47,  99,  99,  99,  99 },
+    { 18,  21,  26,  66,  99,  99,  99,  99 },
+    { 24,  26,  56,  99,  99,  99,  99,  99 },
+    { 47,  66,  99,  99,  99,  99,  99,  99 },
+    { 99,  99,  99,  99,  99,  99,  99,  99 },
+    { 99,  99,  99,  99,  99,  99,  99,  99 },
+    { 99,  99,  99,  99,  99,  99,  99,  99 },
+    { 99,  99,  99,  99,  99,  99,  99,  99 }
+};
+
+<span class="keyword">void</span> <span class="function">performQuantizationY</span>(<span class="keyword">double</span> dctCoeffs[8][8], <span class="keyword">int</span> quantizedBlock[8][8]) {
+    <span class="keyword">for</span> (<span class="keyword">int</span> i = 0; i &lt; 8; ++i) {
+        <span class="keyword">for</span> (<span class="keyword">int</span> j = 0; j &lt; 8; ++j) {
+
+            quantizedBlock[i][j] = std::<span class="function">round</span>(dctCoeffs[i][j] / Q_Luminance[i][j]);
+        }
+    }
+}
+
+<span class="keyword">void</span> <span class="function">performQuantizationC</span>(<span class="keyword">double</span> dctCoeffs[8][8], <span class="keyword">int</span> quantizedBlock[8][8]) {
+    <span class="keyword">for</span> (<span class="keyword">int</span> i = 0; i &lt; 8; ++i) {
+        <span class="keyword">for</span> (<span class="keyword">int</span> j = 0; j &lt; 8; ++j) {
+
+            quantizedBlock[i][j] = std::<span class="function">round</span>(dctCoeffs[i][j] / Q_Chrominance[i][j]);
+        }
+    }
+}</code></pre>
+          </figure>
+        </li>
+        <li id="zigzag-rle">
+          <h3>之字形扫描与游程编码</h3>
+          <p>之字形顺序把低频系数排在前面，便于把后面的连续零合成游程。DC 单独保留，每个非零 AC 系数记录前导零数和系数值。连续 16 个零用 ZRL 表示，末尾剩余的零用 EOB 收尾。</p>
+          <figure class="code">
+            <figcaption>
+              <span>之字形顺序与 AC 游程</span>
+              <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/jpeg_algo.h#L89-L141">jpeg_algo.h · 89–141</a>
+            </figcaption>
+            <pre tabindex="0"><code><span class="keyword">const</span> <span class="keyword">int</span> ZIGZAG_MAP[64] = {
+     0,  1,  8, 16,  9,  2,  3, 10,
+    17, 24, 32, 25, 18, 11,  4,  5,
+    12, 19, 26, 33, 40, 48, 41, 34,
+    27, 20, 13,  6,  7, 14, 21, 28,
+    35, 42, 49, 56, 57, 50, 43, 36,
+    29, 22, 15, 23, 30, 37, 44, 51,
+    58, 59, 52, 45, 38, 31, 39, 46,
+    53, 60, 61, 54, 47, 55, 62, 63
+};
+
+<span class="keyword">void</span> <span class="function">performZigZag</span>(<span class="keyword">int</span> quantizedBlock[8][8], <span class="keyword">int</span> zigzagArray[64]) {
+    <span class="keyword">for</span> (<span class="keyword">int</span> i = 0; i &lt; 64; ++i) {
+        <span class="keyword">int</span> row = ZIGZAG_MAP[i] / 8;
+        <span class="keyword">int</span> col = ZIGZAG_MAP[i] % 8;
+
+        zigzagArray[i] = quantizedBlock[row][col];
+    }
+}
+
+<span class="keyword">struct</span> RLEPair {
+    <span class="keyword">int</span> run;
+    <span class="keyword">int</span> level;
+};
+
+std::vector&lt;RLEPair&gt; <span class="function">performRealRLE</span>(<span class="keyword">int</span> zigzagArray[64]) {
+    std::vector&lt;RLEPair&gt; outputStream;
+
+    outputStream.<span class="function">push_back</span>({ 0, zigzagArray[0] });
+
+    <span class="keyword">int</span> zeroCount = 0;
+
+    <span class="keyword">for</span> (<span class="keyword">int</span> i = 1; i &lt; 64; ++i) {
+        <span class="keyword">if</span> (zigzagArray[i] == 0) {
+            zeroCount++;
+        }
+        <span class="keyword">else</span> {
+
+            <span class="keyword">while</span> (zeroCount &gt;= 16) {
+                outputStream.<span class="function">push_back</span>({ 15, 0 });
+                zeroCount -= 16;
+            }
+            outputStream.<span class="function">push_back</span>({ zeroCount, zigzagArray[i] });
+            zeroCount = 0;
+        }
+    }
+
+    <span class="keyword">if</span> (zeroCount &gt; 0) {
+        outputStream.<span class="function">push_back</span>({ 0, 0 });
+    }
+
+    <span class="keyword">return</span> outputStream; <span class="comment">// 把这辆装满浓缩数据的货车开出去！</span>
+}</code></pre>
+          </figure>
+        </li>
+        <li id="huffman">
+          <h3>DC 差分与霍夫曼编码</h3>
+          <p>根据 JPEG 的标准码长和符号表生成霍夫曼码。Y、Cb、Cr 分别用自己的上一个 DC 值做差分。DC 的符号是差值所需的位数，AC 的符号由零游程和幅值位数组成。写入霍夫曼码后，再写对应的幅值位。</p>
+          <figure class="code">
+            <figcaption>
+              <span>幅值位数与位序列</span>
+              <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/jpeg_algo.h#L168-L176">jpeg_algo.h · 168–176</a>
+            </figcaption>
+            <pre tabindex="0"><code><span class="keyword">struct</span> VLI { <span class="keyword">int</span> size; <span class="keyword">unsigned</span> <span class="keyword">int</span> bits; };
+
+VLI <span class="function">getVLI</span>(<span class="keyword">int</span> value) {
+    <span class="keyword">if</span> (value == 0) <span class="keyword">return</span> { 0, 0 };
+    <span class="keyword">int</span> size = 0, temp = std::<span class="function">abs</span>(value);
+    <span class="keyword">while</span> (temp &gt; 0) { size++; temp &gt;&gt;= 1; }
+    <span class="keyword">unsigned</span> <span class="keyword">int</span> bits = (value &gt; 0) ? value : (value - 1 + (1 &lt;&lt; size));
+    <span class="keyword">return</span> { size, bits };
+}</code></pre>
+          </figure>
+          <figure class="code">
+            <figcaption>
+              <span>构造标准码表并编码 DC 与 AC</span>
+              <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/jpeg_algo.h#L219-L273">jpeg_algo.h · 219–273</a>
+            </figcaption>
+            <pre tabindex="0"><code><span class="keyword">void</span> <span class="function">buildHuffmanTable</span>(<span class="keyword">const</span> <span class="keyword">unsigned</span> <span class="keyword">char</span>* bits, <span class="keyword">const</span> <span class="keyword">unsigned</span> <span class="keyword">char</span>* vals, std::map&lt;<span class="keyword">unsigned</span> <span class="keyword">char</span>, HuffmanCode&gt;&amp; table) {
+    <span class="keyword">unsigned</span> <span class="keyword">int</span> code = 0;
+    <span class="keyword">int</span> k = 0;
+    <span class="keyword">for</span> (<span class="keyword">int</span> i = 0; i &lt; 16; i++) {
+        <span class="keyword">for</span> (<span class="keyword">int</span> j = 0; j &lt; bits[i]; j++) {
+            table[vals[k]] = { code, i + 1 };
+            code++;
+            k++;
+        }
+        code &lt;&lt;= 1;
+    }
+}
+
+<span class="keyword">void</span> <span class="function">initJPEGStandardTables</span>() {
+    <span class="function">buildHuffmanTable</span>(STD_LUM_DC_BITS, STD_LUM_DC_VALS, lumDcTable);
+    <span class="function">buildHuffmanTable</span>(STD_LUM_AC_BITS, STD_LUM_AC_VALS, lumAcTable);
+    <span class="function">buildHuffmanTable</span>(STD_CHR_DC_BITS, STD_CHR_DC_VALS, chrDcTable);
+    <span class="function">buildHuffmanTable</span>(STD_CHR_AC_BITS, STD_CHR_AC_VALS, chrAcTable);
+}
+
+<span class="keyword">void</span> <span class="function">performStandardHuffmanEncoding</span>(<span class="keyword">bool</span> isLuminance, <span class="keyword">int</span> previousDC, <span class="keyword">const</span> std::vector&lt;RLEPair&gt;&amp; rleStream, BitWriter&amp; writer) {
+
+    <span class="keyword">auto</span>&amp; currentDcTable = isLuminance ? lumDcTable : chrDcTable;
+    <span class="keyword">auto</span>&amp; currentAcTable = isLuminance ? lumAcTable : chrAcTable;
+
+    <span class="keyword">int</span> currentDC = rleStream[0].level;
+    VLI dcVLI = <span class="function">getVLI</span>(currentDC - previousDC);
+
+    HuffmanCode dcHuffCode = currentDcTable[(<span class="keyword">unsigned</span> <span class="keyword">char</span>)dcVLI.size];
+    writer.<span class="function">writeBits</span>(dcHuffCode.code, dcHuffCode.length);
+    <span class="keyword">if</span> (dcVLI.size &gt; 0) writer.<span class="function">writeBits</span>(dcVLI.bits, dcVLI.size);
+
+    <span class="keyword">for</span> (size_t i = 1; i &lt; rleStream.<span class="function">size</span>(); ++i) {
+        <span class="keyword">int</span> run = rleStream[i].run;
+        <span class="keyword">int</span> level = rleStream[i].level;
+        <span class="keyword">unsigned</span> <span class="keyword">char</span> symbol;
+
+        <span class="keyword">if</span> (run == 0 &amp;&amp; level == 0) {
+            symbol = <span class="literal">0x00</span>;
+            writer.<span class="function">writeBits</span>(currentAcTable[symbol].code, currentAcTable[symbol].length);
+            break;
+        }
+        <span class="keyword">else</span> <span class="keyword">if</span> (run == 15 &amp;&amp; level == 0) {
+            symbol = <span class="literal">0xF0</span>;
+            writer.<span class="function">writeBits</span>(currentAcTable[symbol].code, currentAcTable[symbol].length);
+        }
+        <span class="keyword">else</span> {
+            VLI acVLI = <span class="function">getVLI</span>(level);
+            symbol = (run &lt;&lt; 4) | acVLI.size;
+
+            writer.<span class="function">writeBits</span>(currentAcTable[symbol].code, currentAcTable[symbol].length);
+            writer.<span class="function">writeBits</span>(acVLI.bits, acVLI.size);
+        }
+    }
+}</code></pre>
+          </figure>
+        </li>
+        <li id="bitstream">
+          <h3>打包比特流</h3>
+          <p>把变长码逐位拼接，每积满 8 位就写一个字节。数据中的 0xFF 后补一个 0x00，避免被解码器认作标记。扫描结束时用 1 将最后一个字节补齐。</p>
+          <figure class="code">
+            <figcaption>
+              <span>位缓冲、字节填充与收尾</span>
+              <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/jpeg_algo.h#L145-L166">jpeg_algo.h · 145–166</a>
+            </figcaption>
+            <pre tabindex="0"><code><span class="keyword">struct</span> BitWriter {
+    <span class="keyword">unsigned</span> <span class="keyword">int</span> buffer = 0;
+    <span class="keyword">int</span> bits_in_buffer = 0;
+    std::vector&lt;<span class="keyword">unsigned</span> <span class="keyword">char</span>&gt; byteStream;
+
+    <span class="keyword">void</span> <span class="function">writeBits</span>(<span class="keyword">unsigned</span> <span class="keyword">int</span> bits, <span class="keyword">int</span> length) {
+        buffer = (buffer &lt;&lt; length) | bits;
+        bits_in_buffer += length;
+        <span class="keyword">while</span> (bits_in_buffer &gt;= 8) {
+            bits_in_buffer -= 8;
+            <span class="keyword">unsigned</span> <span class="keyword">char</span> byte = (buffer &gt;&gt; bits_in_buffer) &amp; <span class="literal">0xFF</span>;
+            byteStream.<span class="function">push_back</span>(byte);
+            <span class="keyword">if</span> (byte == <span class="literal">0xFF</span>) byteStream.<span class="function">push_back</span>(<span class="literal">0x00</span>);
+        }
+    }
+
+    <span class="keyword">void</span> <span class="function">flush</span>() {
+        <span class="keyword">if</span> (bits_in_buffer &gt; 0) {
+            <span class="function">writeBits</span>((1 &lt;&lt; (8 - bits_in_buffer)) - 1, 8 - bits_in_buffer);
+        }
+    }
+};</code></pre>
+          </figure>
+        </li>
+        <li id="jfif">
+          <h3>组装 JFIF 并写出 JPEG</h3>
+          <p>SOI 标记图像开始，APP0 写入 JFIF 标识。DQT 写量化表，SOF0 写尺寸和采样因子，DHT 写霍夫曼表。SOS 后写扫描比特流，最后用 EOI 结束。</p>
+          <figure class="code">
+            <figcaption>
+              <span>标记段与扫描数据</span>
+              <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/jpeg_algo.h#L275-L333">jpeg_algo.h · 275–333</a>
+            </figcaption>
+            <pre tabindex="0"><code><span class="keyword">inline</span> <span class="keyword">void</span> <span class="function">writeWord</span>(std::ofstream&amp; out, <span class="keyword">unsigned</span> <span class="keyword">int</span> value) {
+    out.<span class="function">put</span>((value &gt;&gt; 8) &amp; <span class="literal">0xFF</span>);
+    out.<span class="function">put</span>(value &amp; <span class="literal">0xFF</span>);
+}
+
+<span class="keyword">inline</span> <span class="keyword">void</span> <span class="function">buildFinalJPEGFile</span>(<span class="keyword">const</span> <span class="keyword">char</span>* filename, <span class="keyword">int</span> width, <span class="keyword">int</span> height, <span class="keyword">const</span> std::vector&lt;<span class="keyword">unsigned</span> <span class="keyword">char</span>&gt;&amp; bitstream) {
+    std::ofstream <span class="function">out</span>(filename, std::ios::binary);
+    <span class="keyword">if</span> (!out) {
+        std::cerr &lt;&lt; <span class="literal">"文件创建失败！"</span> &lt;&lt; std::endl;
+        <span class="keyword">return</span>;
+    }
+
+    out.<span class="function">put</span>(<span class="literal">0xFF</span>); out.<span class="function">put</span>(<span class="literal">0xD8</span>);
+
+    out.<span class="function">put</span>(<span class="literal">0xFF</span>); out.<span class="function">put</span>(<span class="literal">0xE0</span>);
+    <span class="function">writeWord</span>(out, 16);
+    out.<span class="function">write</span>(<span class="literal">"JFIF\0"</span>, 5);
+    out.<span class="function">put</span>(1); out.<span class="function">put</span>(1); out.<span class="function">put</span>(0);
+    <span class="function">writeWord</span>(out, 1); <span class="function">writeWord</span>(out, 1);
+    out.<span class="function">put</span>(0); out.<span class="function">put</span>(0);
+
+    out.<span class="function">put</span>(<span class="literal">0xFF</span>); out.<span class="function">put</span>(<span class="literal">0xDB</span>);
+    <span class="function">writeWord</span>(out, 2 + 65 * 2);
+    out.<span class="function">put</span>(<span class="literal">0x00</span>);
+    <span class="keyword">for</span> (<span class="keyword">int</span> i = 0; i &lt; 64; i++) out.<span class="function">put</span>(Q_Luminance[ZIGZAG_MAP[i] / 8][ZIGZAG_MAP[i] % 8]);
+    out.<span class="function">put</span>(<span class="literal">0x01</span>);
+    <span class="keyword">for</span> (<span class="keyword">int</span> i = 0; i &lt; 64; i++) out.<span class="function">put</span>(Q_Chrominance[ZIGZAG_MAP[i] / 8][ZIGZAG_MAP[i] % 8]);
+
+    out.<span class="function">put</span>(<span class="literal">0xFF</span>); out.<span class="function">put</span>(<span class="literal">0xC0</span>);
+    <span class="function">writeWord</span>(out, 8 + 3 * 3);
+    out.<span class="function">put</span>(8);
+    <span class="function">writeWord</span>(out, height);
+    <span class="function">writeWord</span>(out, width);
+    out.<span class="function">put</span>(3);
+    out.<span class="function">put</span>(1); out.<span class="function">put</span>(<span class="literal">0x22</span>); out.<span class="function">put</span>(0);
+    out.<span class="function">put</span>(2); out.<span class="function">put</span>(<span class="literal">0x11</span>); out.<span class="function">put</span>(1);
+    out.<span class="function">put</span>(3); out.<span class="function">put</span>(<span class="literal">0x11</span>); out.<span class="function">put</span>(1);
+
+    out.<span class="function">put</span>(<span class="literal">0xFF</span>); out.<span class="function">put</span>(<span class="literal">0xC4</span>);
+    <span class="function">writeWord</span>(out, 418);
+    out.<span class="function">put</span>(<span class="literal">0x00</span>); out.<span class="function">write</span>((<span class="keyword">const</span> <span class="keyword">char</span>*)STD_LUM_DC_BITS, 16); out.<span class="function">write</span>((<span class="keyword">const</span> <span class="keyword">char</span>*)STD_LUM_DC_VALS, 12);
+    out.<span class="function">put</span>(<span class="literal">0x10</span>); out.<span class="function">write</span>((<span class="keyword">const</span> <span class="keyword">char</span>*)STD_LUM_AC_BITS, 16); out.<span class="function">write</span>((<span class="keyword">const</span> <span class="keyword">char</span>*)STD_LUM_AC_VALS, 162);
+    out.<span class="function">put</span>(<span class="literal">0x01</span>); out.<span class="function">write</span>((<span class="keyword">const</span> <span class="keyword">char</span>*)STD_CHR_DC_BITS, 16); out.<span class="function">write</span>((<span class="keyword">const</span> <span class="keyword">char</span>*)STD_CHR_DC_VALS, 12);
+    out.<span class="function">put</span>(<span class="literal">0x11</span>); out.<span class="function">write</span>((<span class="keyword">const</span> <span class="keyword">char</span>*)STD_CHR_AC_BITS, 16); out.<span class="function">write</span>((<span class="keyword">const</span> <span class="keyword">char</span>*)STD_CHR_AC_VALS, 162);
+
+    out.<span class="function">put</span>(<span class="literal">0xFF</span>); out.<span class="function">put</span>(<span class="literal">0xDA</span>);
+    <span class="function">writeWord</span>(out, 12);
+    out.<span class="function">put</span>(3);
+    out.<span class="function">put</span>(1); out.<span class="function">put</span>(<span class="literal">0x00</span>);
+    out.<span class="function">put</span>(2); out.<span class="function">put</span>(<span class="literal">0x11</span>);
+    out.<span class="function">put</span>(3); out.<span class="function">put</span>(<span class="literal">0x11</span>);
+    out.<span class="function">put</span>(0); out.<span class="function">put</span>(63); out.<span class="function">put</span>(0);
+
+    out.<span class="function">write</span>((<span class="keyword">const</span> <span class="keyword">char</span>*)bitstream.<span class="function">data</span>(), bitstream.<span class="function">size</span>());
+
+    out.<span class="function">put</span>(<span class="literal">0xFF</span>); out.<span class="function">put</span>(<span class="literal">0xD9</span>);
+
+    out.<span class="function">close</span>();
+}</code></pre>
+          </figure>
+          <figure class="code">
+            <figcaption>
+              <span>逐块编码与最终写出 Result.jpg</span>
+              <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/main.cpp#L119-L159">main.cpp · 119–159</a>
+            </figcaption>
+            <pre tabindex="0"><code>        <span class="keyword">double</span> dct_TL[8][8], dct_TR[8][8], dct_BL[8][8], dct_BR[8][8], dct_Cb[8][8], dct_Cr[8][8];
+        <span class="function">performDCT</span>(blockY_TL, dct_TL); <span class="function">performDCT</span>(blockY_TR, dct_TR);
+        <span class="function">performDCT</span>(blockY_BL, dct_BL); <span class="function">performDCT</span>(blockY_BR, dct_BR);
+        <span class="function">performDCT</span>(blockCb, dct_Cb);   <span class="function">performDCT</span>(blockCr, dct_Cr);
+
+        <span class="keyword">int</span> q_TL[8][8], q_TR[8][8], q_BL[8][8], q_BR[8][8], q_Cb[8][8], q_Cr[8][8];
+        <span class="function">performQuantizationY</span>(dct_TL, q_TL); <span class="function">performQuantizationY</span>(dct_TR, q_TR);
+        <span class="function">performQuantizationY</span>(dct_BL, q_BL); <span class="function">performQuantizationY</span>(dct_BR, q_BR);
+        <span class="function">performQuantizationC</span>(dct_Cb, q_Cb); <span class="function">performQuantizationC</span>(dct_Cr, q_Cr);
+
+        <span class="keyword">int</span> zz_TL[64], zz_TR[64], zz_BL[64], zz_BR[64], zz_Cb[64], zz_Cr[64];
+        <span class="function">performZigZag</span>(q_TL, zz_TL); <span class="function">performZigZag</span>(q_TR, zz_TR);
+        <span class="function">performZigZag</span>(q_BL, zz_BL); <span class="function">performZigZag</span>(q_BR, zz_BR);
+        <span class="function">performZigZag</span>(q_Cb, zz_Cb); <span class="function">performZigZag</span>(q_Cr, zz_Cr);
+
+        std::vector&lt;RLEPair&gt; rle_TL = <span class="function">performRealRLE</span>(zz_TL);
+        std::vector&lt;RLEPair&gt; rle_TR = <span class="function">performRealRLE</span>(zz_TR);
+        std::vector&lt;RLEPair&gt; rle_BL = <span class="function">performRealRLE</span>(zz_BL);
+        std::vector&lt;RLEPair&gt; rle_BR = <span class="function">performRealRLE</span>(zz_BR);
+        std::vector&lt;RLEPair&gt; rle_Cb = <span class="function">performRealRLE</span>(zz_Cb);
+        std::vector&lt;RLEPair&gt; rle_Cr = <span class="function">performRealRLE</span>(zz_Cr);
+
+        <span class="function">performStandardHuffmanEncoding</span>(true, prevDC_Y, rle_TL, jpegBitstreamWriter);
+        prevDC_Y = rle_TL[0].level;
+        <span class="function">performStandardHuffmanEncoding</span>(true, prevDC_Y, rle_TR, jpegBitstreamWriter);
+        prevDC_Y = rle_TR[0].level;
+        <span class="function">performStandardHuffmanEncoding</span>(true, prevDC_Y, rle_BL, jpegBitstreamWriter);
+        prevDC_Y = rle_BL[0].level;
+        <span class="function">performStandardHuffmanEncoding</span>(true, prevDC_Y, rle_BR, jpegBitstreamWriter);
+        prevDC_Y = rle_BR[0].level;
+
+        <span class="function">performStandardHuffmanEncoding</span>(false, prevDC_Cb, rle_Cb, jpegBitstreamWriter);
+        prevDC_Cb = rle_Cb[0].level;
+        <span class="function">performStandardHuffmanEncoding</span>(false, prevDC_Cr, rle_Cr, jpegBitstreamWriter);
+        prevDC_Cr = rle_Cr[0].level;
+
+    }
+}
+
+jpegBitstreamWriter.<span class="function">flush</span>();
+<span class="function">buildFinalJPEGFile</span>(<span class="literal">"Result.jpg"</span>, width, height, jpegBitstreamWriter.byteStream);</code></pre>
+          </figure>
+        </li>
+      </ol>
     </section>
 
     <section class="demo" aria-labelledby="demo-title">
