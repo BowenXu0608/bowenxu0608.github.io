@@ -51,19 +51,9 @@ a:hover { text-decoration-thickness: 2px; }
 .topbar-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  justify-content: flex-end;
   min-height: 3.75rem;
 }
-
-.home {
-  color: var(--ink);
-  font-size: .9375rem;
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.home:hover { text-decoration: underline; }
 
 .languages {
   display: flex;
