@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A baseline JPEG encoder written from scratch in C++. See the quantization code and compare the original BMP with the encoded JPEG.">
+  <title>BMP to JPEG Compressor</title>
+  <link rel="alternate" hreflang="zh-CN" href="index.html">
+  <link rel="alternate" hreflang="en" href="en.html">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="home" href="../index.html">Portfolio home</a>
+      <nav class="languages" aria-label="Page language">
+        <a lang="zh-CN" hreflang="zh-CN" href="index.html">中文</a>
+        <a lang="en" hreflang="en" href="en.html" aria-current="page">EN</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    <header class="intro">
+      <h1>BMP to JPEG Compressor</h1>
+      <p>A baseline JPEG encoder written from scratch in C++. It converts 24-bit BMP images to JPEG without an external image library.</p>
+      <a class="source" href="https://github.com/BowenXu0608/Homework9-JPEG-compress">Source on GitHub</a>
+    </header>
+
+    <section class="method" aria-labelledby="method-title">
+      <h2 id="method-title">How it works</h2>
+      <p>The encoder converts pixels to YCbCr, subsamples chroma at 4:2:0, and applies a discrete cosine transform (DCT) to each 8 × 8 block. Quantization divides each coefficient by its table entry and rounds it. A zigzag scan places higher frequencies last, where runs of zeros can be coded compactly with run-length and Huffman coding.</p>
+      <figure class="code">
+        <figcaption>
+          <span>Luminance quantization</span>
+          <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/jpeg_algo.h#L71-L78">jpeg_algo.h</a>
+        </figcaption>
+        <pre tabindex="0"><code><span class="keyword">void</span> <span class="function">performQuantizationY</span>(<span class="keyword">double</span> dctCoeffs[8][8], <span class="keyword">int</span> quantizedBlock[8][8]) {
+    <span class="keyword">for</span> (<span class="keyword">int</span> i = 0; i &lt; 8; ++i) {
+        <span class="keyword">for</span> (<span class="keyword">int</span> j = 0; j &lt; 8; ++j) {
+
+            quantizedBlock[i][j] = std::round(dctCoeffs[i][j] / Q_Luminance[i][j]);
+        }
+    }
+}</code></pre>
+      </figure>
+    </section>
+
+    <section class="demo" aria-labelledby="demo-title">
+      <div class="demo-heading">
+        <div>
+          <h2 id="demo-title">Compression demo</h2>
+          <p>The original C++ encoder ran on test.bmp from the repository. Both images are 1191 × 916 pixels.</p>
+        </div>
+        <div class="stat"><strong>98.27%</strong><span>smaller file</span></div>
+      </div>
+      <div class="comparison" id="comparison">
+        <figure class="sample">
+          <figcaption><strong>Original BMP</strong><span>3.28 MB</span></figcaption>
+          <div class="frame"><img src="assets/original.png" alt="Original image with intersecting red, green, yellow and black lines on white" width="1191" height="916" loading="lazy" decoding="async"></div>
+        </figure>
+        <figure class="sample">
+          <figcaption><strong>Encoded JPEG</strong><span>56.6 kB</span></figcaption>
+          <div class="frame"><img src="assets/result.jpg" alt="The same image after JPEG encoding" width="1191" height="916" loading="lazy" decoding="async"></div>
+        </figure>
+      </div>
+      <div class="sample-actions">
+        <button type="button" id="detail" aria-pressed="false" aria-controls="comparison" hidden>Zoom into the same area</button>
+        <div class="sample-links">
+          <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/test.bmp">View original BMP</a>
+          <a href="assets/result.jpg" download="Result.jpg">Download JPEG</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">Summary</h2>
+      <p>This image went from 3,275,670 bytes to 56,601 bytes. Zooming in reveals slight softening and colour bleed around the narrow strokes. The encoder uses fixed quantization tables, and the reduction shown is specific to this sample.</p>
+    </section>
+  </main>
+  <script src="compare.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用 C++ 从零实现的基线 JPEG 编码器，将 24 位 BMP 转换为 JPEG。查看量化源码，对比实际压缩前后的图像。">
+  <title>BMP 转 JPEG 压缩器</title>
+  <link rel="alternate" hreflang="zh-CN" href="index.html">
+  <link rel="alternate" hreflang="en" href="en.html">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="home" href="../index.html">作品集首页</a>
+      <nav class="languages" aria-label="页面语言">
+        <a lang="zh-CN" hreflang="zh-CN" href="index.html" aria-current="page">中文</a>
+        <a lang="en" hreflang="en" href="en.html">EN</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    <header class="intro">
+      <h1>BMP 转 JPEG 压缩器</h1>
+      <p>用 C++ 从零写一个基线 JPEG 编码器，将 24 位 BMP 转成 JPEG，不依赖外部图像库。</p>
+      <a class="source" href="https://github.com/BowenXu0608/Homework9-JPEG-compress">GitHub 源码</a>
+    </header>
+
+    <section class="method" aria-labelledby="method-title">
+      <h2 id="method-title">编码实现</h2>
+      <p>像素转为 YCbCr，用 4:2:0 对色度降采样，再对每个 8×8 块做离散余弦变换（DCT）。量化把系数除以表中对应值再取整。量化产生的连续零值可在之字形扫描后用游程和霍夫曼编码压缩。</p>
+      <figure class="code">
+        <figcaption>
+          <span>亮度量化</span>
+          <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/jpeg_algo.h#L71-L78">jpeg_algo.h</a>
+        </figcaption>
+        <pre tabindex="0"><code><span class="keyword">void</span> <span class="function">performQuantizationY</span>(<span class="keyword">double</span> dctCoeffs[8][8], <span class="keyword">int</span> quantizedBlock[8][8]) {
+    <span class="keyword">for</span> (<span class="keyword">int</span> i = 0; i &lt; 8; ++i) {
+        <span class="keyword">for</span> (<span class="keyword">int</span> j = 0; j &lt; 8; ++j) {
+
+            quantizedBlock[i][j] = std::round(dctCoeffs[i][j] / Q_Luminance[i][j]);
+        }
+    }
+}</code></pre>
+      </figure>
+    </section>
+
+    <section class="demo" aria-labelledby="demo-title">
+      <div class="demo-heading">
+        <div>
+          <h2 id="demo-title">压缩演示</h2>
+          <p>用原 C++ 编码器处理仓库自带的 test.bmp。两张图均为 1191 × 916 像素。</p>
+        </div>
+        <div class="stat"><strong>98.27%</strong><span>文件体积减少</span></div>
+      </div>
+      <div class="comparison" id="comparison">
+        <figure class="sample">
+          <figcaption><strong>原始 BMP</strong><span>3.28 MB</span></figcaption>
+          <div class="frame"><img src="assets/original.png" alt="原图，白底上的红、绿、黄、黑细线交错" width="1191" height="916" loading="lazy" decoding="async"></div>
+        </figure>
+        <figure class="sample">
+          <figcaption><strong>压缩后 JPEG</strong><span>56.6 kB</span></figcaption>
+          <div class="frame"><img src="assets/result.jpg" alt="同一张图编码为 JPEG 后的结果" width="1191" height="916" loading="lazy" decoding="async"></div>
+        </figure>
+      </div>
+      <div class="sample-actions">
+        <button type="button" id="detail" aria-pressed="false" aria-controls="comparison" hidden>放大同一区域</button>
+        <div class="sample-links">
+          <a href="https://github.com/BowenXu0608/Homework9-JPEG-compress/blob/ff5fe7ee27fefbc1cf9f052f25bffad61273a7df/test.bmp">查看原始 BMP</a>
+          <a href="assets/result.jpg" download="Result.jpg">下载 JPEG</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">总结</h2>
+      <p>这张图从 3,275,670 字节压到 56,601 字节。放大后能看到细线边缘的颜色晕染和轻微模糊。编码器采用固定量化表，本次压缩率取决于这张样图。</p>
+    </section>
+  </main>
+  <script src="compare.js"></script>
+</body>
+</html>
