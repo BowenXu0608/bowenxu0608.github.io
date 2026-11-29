@@ -46,16 +46,7 @@ img, video { display: block; max-width: 100%; }
   position: sticky; inset-block-start: 0; z-index: 2;
   background: var(--paper); border-bottom: 1px solid var(--line);
 }
-.topbar-inner { height: 54px; display: flex; align-items: center; justify-content: space-between; }
-.portfolio-home {
-  display: inline-flex; align-items: center; gap: 9px; min-height: 44px;
-  color: var(--ink); font-size: 14px; font-weight: 700; text-decoration: none;
-}
-.portfolio-home::before {
-  content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 0 1.5px 1.5px;
-  transform: rotate(45deg);
-}
-.portfolio-home:hover { color: var(--teal); text-decoration: underline; text-underline-offset: 4px; }
+.topbar-inner { height: 54px; display: flex; align-items: center; justify-content: flex-end; }
 .languages { display: flex; align-items: center; gap: 4px; }
 .languages a {
   min-width: 44px; min-height: 44px; display: grid; place-items: center;
