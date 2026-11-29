@@ -113,8 +113,8 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
           <h3>Subsample chroma at 4:2:0</h3>
           <p>4:2:0 keeps one Y sample per pixel. It halves the horizontal and vertical sampling rates of Cb and Cr, leaving each with one quarter as many samples. This encoder averages each chroma component separately over every 2 × 2 pixel group.</p>
           <figure class="diagram diagram-chroma">
-            <img src="assets/chroma-420-sampling.png" width="640" height="326" loading="lazy" decoding="async" alt="A black-and-white four-column, two-row grid. Each cell has a solid circle. In each group, the top-left cell also has a hatched circle and the bottom-left cell an open circle.">
-            <figcaption>Solid circles are Y, hatched circles are Cb, and open circles are Cr. Each 2 × 2 group keeps four Y samples and averages one sample for each chroma channel. Separate symbols show the two chroma channels of the same group.</figcaption>
+            <img src="assets/chroma-420-labeled-grid.png" width="485" height="287" loading="lazy" decoding="async" alt="A four-column, two-row 4:2:0 sampling grid. Each cell has a Y′ label. The first and third cells in the top row also have Cb and Cr labels.">
+            <figcaption>Subscripts list the column before the row. Cb<sub>00</sub> and Cr<sub>00</sub> refer to the left 2 × 2 group, while Cb<sub>20</sub> and Cr<sub>20</sub> refer to the right group.</figcaption>
           </figure>
           <p>Let <var>C</var> stand for Cb or Cr, with output row <var>i</var> and column <var>j</var>. The encoder subtracts 128 from each chroma average and from each individual Y sample before the DCT.</p>
           <div class="equations">
@@ -182,34 +182,28 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
         <li id="dct">
           <h3>Apply the 8 × 8 discrete cosine transform</h3>
           <p>The code applies a two-dimensional DCT to each 8 × 8 component block. <var>f</var><sub><var>xy</var></sub> is the input sample at (<var>x</var>, <var>y</var>) after subtracting 128, and <var>F</var>(<var>u</var>, <var>v</var>) is a transform coefficient. <var>x</var> and <var>y</var> are the two input array indices, while <var>u</var> and <var>v</var> index frequencies along those same axes. All four indices range from 0 to 7.</p>
-          <div class="equations dct-equation" tabindex="0">
+          <div class="equations dct-equation" tabindex="0" role="region" aria-label="Complete two-dimensional DCT formula">
             <math display="block">
-              <mtable columnalign="left">
-                <mtr><mtd>
-                  <mrow><mi>F</mi><mo>(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo>)</mo></mrow><mo>=</mo>
-                  <mfrac><mn>1</mn><mn>4</mn></mfrac>
-                  <mrow><mi>C</mi><mo>(</mo><mi>u</mi><mo>)</mo></mrow>
-                  <mrow><mi>C</mi><mo>(</mo><mi>v</mi><mo>)</mo></mrow>
-                </mtd></mtr>
-                <mtr><mtd>
-                  <mo>×</mo>
-                  <munderover><mo>∑</mo><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow><mn>7</mn></munderover>
-                  <munderover><mo>∑</mo><mrow><mi>y</mi><mo>=</mo><mn>0</mn></mrow><mn>7</mn></munderover>
-                  <mrow><mo>[</mo><msub><mi>f</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub>
-                    <msub><mi>B</mi><mi>u</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo>
-                    <msub><mi>B</mi><mi>v</mi></msub><mo>(</mo><mi>y</mi><mo>)</mo><mo>]</mo></mrow>
-                </mtd></mtr>
-                <mtr><mtd>
-                  <msub><mi>B</mi><mi>k</mi></msub><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo>
-                  <mi>cos</mi><mrow><mo>(</mo><mfrac>
-                    <mrow><mo>(</mo><mn>2</mn><mi>t</mi><mo>+</mo><mn>1</mn><mo>)</mo><mi>k</mi><mi>π</mi></mrow>
-                    <mn>16</mn>
-                  </mfrac><mo>)</mo></mrow>
-                </mtd></mtr>
-              </mtable>
+              <mrow>
+                <mrow><mi>F</mi><mo>(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo>)</mo></mrow><mo>=</mo>
+                <mfrac><mn>1</mn><mn>4</mn></mfrac>
+                <mrow><mi>C</mi><mo>(</mo><mi>u</mi><mo>)</mo></mrow>
+                <mrow><mi>C</mi><mo>(</mo><mi>v</mi><mo>)</mo></mrow>
+                <munderover><mo>∑</mo><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow><mn>7</mn></munderover>
+                <munderover><mo>∑</mo><mrow><mi>y</mi><mo>=</mo><mn>0</mn></mrow><mn>7</mn></munderover>
+                <msub><mi>f</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub>
+                <mrow><mi>cos</mi><mo>(</mo><mfrac>
+                  <mrow><mo>(</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mi>u</mi><mi>π</mi></mrow>
+                  <mn>16</mn>
+                </mfrac><mo>)</mo></mrow>
+                <mrow><mi>cos</mi><mo>(</mo><mfrac>
+                  <mrow><mo>(</mo><mn>2</mn><mi>y</mi><mo>+</mo><mn>1</mn><mo>)</mo><mi>v</mi><mi>π</mi></mrow>
+                  <mn>16</mn>
+                </mfrac><mo>)</mo></mrow>
+              </mrow>
             </math>
           </div>
-          <p>The normalization is <var>C</var>(0) = 1/√2 and <var>C</var>(<var>k</var>) = 1 for the other indices. <var>B</var><sub><var>k</var></sub>(<var>t</var>) is the cosine basis at frequency <var>k</var> and position <var>t</var>. The DC term <var>F</var>(0,0) is eight times the mean of the shifted block. The remaining 63 AC terms describe variation within the block. <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=31">JPEG T.81 A.3.3</a></p>
+          <p>The normalization is <var>C</var>(0) = 1/√2 and <var>C</var>(<var>k</var>) = 1 for the other indices. The DC term <var>F</var>(0,0) is eight times the mean of the shifted block. The remaining 63 AC terms describe variation within the block. <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=31">JPEG T.81 A.3.3</a></p>
           <figure class="code">
             <figcaption>
               <span>Two-dimensional DCT</span>

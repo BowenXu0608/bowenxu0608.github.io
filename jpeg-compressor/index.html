@@ -113,8 +113,8 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
           <h3>4:2:0 色度降采样</h3>
           <p>4:2:0 保留每个像素的 Y。Cb 和 Cr 的横向、纵向采样率都减半，因此各自只保留原来四分之一的采样点。这份实现对每组 2×2 像素分别求两个色度分量的平均值。</p>
           <figure class="diagram diagram-chroma">
-            <img src="assets/chroma-420-sampling.png" width="640" height="326" loading="lazy" decoding="async" alt="四列两行的黑白采样格。八格各有一个实心圆。每组左上格还有一个斜线圆，左下格还有一个空心圆。">
-            <figcaption>实心圆是 Y，斜线圆是 Cb，空心圆是 Cr。每组 2×2 像素保留 4 个 Y，并对 Cb、Cr 各求一个均值。两种色度符号分开画，表示同一组的两个通道。</figcaption>
+            <img src="assets/chroma-420-labeled-grid.png" width="485" height="287" loading="lazy" decoding="async" alt="四列两行的 4:2:0 采样图。八格各标有一个 Y′ 样本，上排第一个和第三个格各标有一对 Cb、Cr。">
+            <figcaption>图中下标先列后行。Cb<sub>00</sub>、Cr<sub>00</sub> 对应左边的 2×2 像素组，Cb<sub>20</sub>、Cr<sub>20</sub> 对应右边的组。</figcaption>
           </figure>
           <p>对 <var>C</var> 取 Cb 或 Cr，以 <var>i</var>、<var>j</var> 表示降采样后的行列。编码器在取均值后减 128，Y 则逐点减 128，再送进 DCT。</p>
           <div class="equations">
@@ -182,34 +182,28 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
         <li id="dct">
           <h3>8×8 离散余弦变换</h3>
           <p>代码对每个 8×8 分量块计算二维 DCT。<var>f</var><sub><var>xy</var></sub> 是位置 (<var>x</var>, <var>y</var>) 减去 128 后的输入样本，<var>F</var>(<var>u</var>, <var>v</var>) 是变换后的系数。<var>x</var>、<var>y</var> 是输入数组的两个下标，<var>u</var>、<var>v</var> 是对应方向的频率下标，均从 0 到 7。</p>
-          <div class="equations dct-equation" tabindex="0">
+          <div class="equations dct-equation" tabindex="0" role="region" aria-label="完整的二维 DCT 公式">
             <math display="block">
-              <mtable columnalign="left">
-                <mtr><mtd>
-                  <mrow><mi>F</mi><mo>(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo>)</mo></mrow><mo>=</mo>
-                  <mfrac><mn>1</mn><mn>4</mn></mfrac>
-                  <mrow><mi>C</mi><mo>(</mo><mi>u</mi><mo>)</mo></mrow>
-                  <mrow><mi>C</mi><mo>(</mo><mi>v</mi><mo>)</mo></mrow>
-                </mtd></mtr>
-                <mtr><mtd>
-                  <mo>×</mo>
-                  <munderover><mo>∑</mo><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow><mn>7</mn></munderover>
-                  <munderover><mo>∑</mo><mrow><mi>y</mi><mo>=</mo><mn>0</mn></mrow><mn>7</mn></munderover>
-                  <mrow><mo>[</mo><msub><mi>f</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub>
-                    <msub><mi>B</mi><mi>u</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo>
-                    <msub><mi>B</mi><mi>v</mi></msub><mo>(</mo><mi>y</mi><mo>)</mo><mo>]</mo></mrow>
-                </mtd></mtr>
-                <mtr><mtd>
-                  <msub><mi>B</mi><mi>k</mi></msub><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo>
-                  <mi>cos</mi><mrow><mo>(</mo><mfrac>
-                    <mrow><mo>(</mo><mn>2</mn><mi>t</mi><mo>+</mo><mn>1</mn><mo>)</mo><mi>k</mi><mi>π</mi></mrow>
-                    <mn>16</mn>
-                  </mfrac><mo>)</mo></mrow>
-                </mtd></mtr>
-              </mtable>
+              <mrow>
+                <mrow><mi>F</mi><mo>(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo>)</mo></mrow><mo>=</mo>
+                <mfrac><mn>1</mn><mn>4</mn></mfrac>
+                <mrow><mi>C</mi><mo>(</mo><mi>u</mi><mo>)</mo></mrow>
+                <mrow><mi>C</mi><mo>(</mo><mi>v</mi><mo>)</mo></mrow>
+                <munderover><mo>∑</mo><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow><mn>7</mn></munderover>
+                <munderover><mo>∑</mo><mrow><mi>y</mi><mo>=</mo><mn>0</mn></mrow><mn>7</mn></munderover>
+                <msub><mi>f</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub>
+                <mrow><mi>cos</mi><mo>(</mo><mfrac>
+                  <mrow><mo>(</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mi>u</mi><mi>π</mi></mrow>
+                  <mn>16</mn>
+                </mfrac><mo>)</mo></mrow>
+                <mrow><mi>cos</mi><mo>(</mo><mfrac>
+                  <mrow><mo>(</mo><mn>2</mn><mi>y</mi><mo>+</mo><mn>1</mn><mo>)</mo><mi>v</mi><mi>π</mi></mrow>
+                  <mn>16</mn>
+                </mfrac><mo>)</mo></mrow>
+              </mrow>
             </math>
           </div>
-          <p>归一化因子 <var>C</var>(0) = 1/√2，其余 <var>C</var>(<var>k</var>) = 1。<var>B</var><sub><var>k</var></sub>(<var>t</var>) 是频率 <var>k</var> 在位置 <var>t</var> 的余弦基函数。<var>F</var>(0,0) 是 DC，等于中心化块平均值的 8 倍。其余 63 项是 AC，表示块内不同频率的变化。 <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=31">JPEG T.81 A.3.3</a></p>
+          <p>归一化因子 <var>C</var>(0) = 1/√2，其余 <var>C</var>(<var>k</var>) = 1。<var>F</var>(0,0) 是 DC，等于中心化块平均值的 8 倍。其余 63 项是 AC，表示块内不同频率的变化。 <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=31">JPEG T.81 A.3.3</a></p>
           <figure class="code">
             <figcaption>
               <span>二维 DCT</span>

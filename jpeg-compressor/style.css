@@ -168,7 +168,7 @@ h2 + p { margin-top: .55rem; }
 }
 
 .diagram { margin-block: 1rem; max-width: 47rem; }
-.diagram-chroma { max-width: 32rem; }
+.diagram-chroma { max-width: 485px; }
 .diagram-zigzag { max-width: 29rem; }
 
 .diagram img {
