@@ -1,32 +1,55 @@
-/* Portfolio return links across the project landing pages. */
-.project-return {
+/* Return navigation for the bilingual project pages. */
+.project-return-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 52px;
+}
+
+.project-return-bar > .project-return {
+  grid-column: 1;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
-  align-self: center;
   gap: .55rem;
-  min-height: 44px;
-  margin-inline-end: auto;
+  min-height: 40px;
+  padding: .35rem .75rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 8px;
   color: inherit;
-  font-size: .9rem;
-  font-weight: 700;
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.2;
   white-space: nowrap;
   text-decoration: none;
 }
+
+.project-return-bar > .languages {
+  grid-column: 2;
+  justify-self: end;
+}
+
 .project-return::before {
   content: "";
   flex: none;
-  width: .45rem;
-  height: .45rem;
+  width: .43rem;
+  height: .43rem;
   border: solid currentColor;
   border-width: 0 0 1.5px 1.5px;
   transform: rotate(45deg);
 }
-.project-return:hover {
-  text-decoration: underline;
-  text-underline-offset: .24em;
+
+.project-return-bar > .project-return:hover {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+  border-color: color-mix(in srgb, currentColor 42%, transparent);
 }
+
 .project-return:focus-visible {
   outline: 2px solid currentColor;
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
-.mast .project-return-row { border-bottom: 1px solid #36494a; }
+
+.mast .project-return-row {
+  border-bottom: 1px solid #36494a;
+}
