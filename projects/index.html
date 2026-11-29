@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Projects</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 10vh 1rem 3rem;
+            background: #f4f4f9;
+            color: #333;
+            text-align: center;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+        h1 {
+            margin: .4em 0 .45em;
+            color: #2c3e50;
+            font-size: 3em;
+        }
+        .back {
+            color: #2c3e50;
+            text-underline-offset: .18em;
+        }
+        .project-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            padding: 0;
+            margin: 0 auto;
+            max-width: 65rem;
+            list-style: none;
+        }
+        .project-list a {
+            display: inline-block;
+            padding: 10px 25px;
+            border-radius: 8px;
+            background: #17689b;
+            color: white;
+            font-weight: bold;
+            text-decoration: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,.1);
+        }
+        .project-list a:hover { background: #125580; }
+        a:focus-visible { outline: 2px solid #17689b; outline-offset: 4px; }
+    </style>
+</head>
+<body>
+    <main>
+        <a class="back" href="/">Home</a>
+        <h1>Projects</h1>
+        <nav aria-label="Projects">
+            <ul class="project-list">
+                <li><a href="/polar-expedition/">Polar Expedition</a></li>
+                <li><a href="/music-game-engine/">Music Game Engine</a></li>
+                <li><a href="/jpeg-compressor/">JPEG Compressor</a></li>
+                <li><a href="/glints/">Glints · Scratched Metal</a></li>
+            </ul>
+        </nav>
+    </main>
+</body>
+</html>
