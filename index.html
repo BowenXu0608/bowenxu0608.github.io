@@ -1,59 +1,56 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My GitHub Page</title>
-    <style>
-        
-        
-        
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-            background-color: #f4f4f9; 
-            color: #333333; 
-            text-align: center; 
-            padding-top: 10vh; 
-        }
-
-        
-        h1 {
-            color: #2c3e50; 
-            font-size: 3em; 
-        }
-
-        
-        a {
-            display: inline-block;
-            margin: 15px; 
-            padding: 10px 25px; 
-            background-color: #3498db; 
-            color: white; 
-            text-decoration: none; 
-            border-radius: 8px; 
-            font-weight: bold; 
-            transition: all 0.3s ease; 
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
-        }
-
-        
-        a:hover {
-            background-color: #2980b9; 
-            transform: translateY(-2px); 
-            box-shadow: 0 6px 8px rgba(0,0,0,0.15); 
-        }
-    </style>
+    <meta name="theme-color" content="#f9faf7">
+    <meta name="description" content="Graphics and game development projects, weekly notes, and coursework by Bowen Xu.">
+    <title>Bowen Xu</title>
+    <link rel="stylesheet" href="/assets/portfolio-hub.css">
 </head>
 <body>
-    <main>
-        <h1>Hello GitHub Pages!</h1>
-        <p>This is my website. Welcome to my digital garden.</p>
-        <nav aria-label="Site sections">
-            <a href="/notes/">Notes</a>
-            <a href="/homework/">Homework</a>
-            <a href="/projects/">Projects</a>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="wrap site-header-inner">
+            <a class="wordmark" href="/" aria-current="page">Bowen Xu</a>
+            <nav class="site-nav" aria-label="Portfolio">
+                <a href="/notes/">Notes</a>
+                <a href="/homework/">Homework</a>
+                <a href="/projects/">Projects</a>
+            </nav>
+        </div>
+    </header>
+    <main class="wrap landing" id="main">
+        <section class="hero" aria-labelledby="page-title">
+            <div class="hero-copy">
+                <h1 id="page-title">Graphics and<br class="hero-break"> game development</h1>
+                <p>I build game systems, explore rendering techniques, and document what I learn along the way.</p>
+            </div>
+            <img class="hero-image" src="/polar-expedition/media/aurora-curtains-pond-640.webp"
+                 width="640" height="360" alt="Green aurora over a frozen pond and snow-covered ridges" fetchpriority="high">
+        </section>
+        <nav aria-label="Browse the portfolio">
+            <ul class="directory">
+                <li>
+                    <a href="/notes/">
+                        <span><strong>Notes</strong><small>Weekly course notes</small></span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/homework/">
+                        <span><strong>Homework</strong><small>Course assignments and analyses</small></span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/projects/">
+                        <span><strong>Projects</strong><small>Game engines, rendering, and image compression</small></span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                </li>
+            </ul>
         </nav>
     </main>
-
 </body>
 </html>

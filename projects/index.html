@@ -3,61 +3,77 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Projects</title>
-    <style>
-        body {
-            margin: 0;
-            padding: 10vh 1rem 3rem;
-            background: #f4f4f9;
-            color: #333;
-            text-align: center;
-            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        }
-        h1 {
-            margin: .4em 0 .45em;
-            color: #2c3e50;
-            font-size: 3em;
-        }
-        .back {
-            color: #2c3e50;
-            text-underline-offset: .18em;
-        }
-        .project-list {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 1rem;
-            padding: 0;
-            margin: 0 auto;
-            max-width: 65rem;
-            list-style: none;
-        }
-        .project-list a {
-            display: inline-block;
-            padding: 10px 25px;
-            border-radius: 8px;
-            background: #17689b;
-            color: white;
-            font-weight: bold;
-            text-decoration: none;
-            box-shadow: 0 4px 6px rgba(0,0,0,.1);
-        }
-        .project-list a:hover { background: #125580; }
-        a:focus-visible { outline: 2px solid #17689b; outline-offset: 4px; }
-    </style>
+    <meta name="theme-color" content="#f9faf7">
+    <meta name="description" content="Games and graphics projects by Bowen Xu.">
+    <title>Projects · Bowen Xu</title>
+    <link rel="stylesheet" href="/assets/portfolio-hub.css">
 </head>
 <body>
-    <main>
-        <a class="back" href="/">Home</a>
-        <h1>Projects</h1>
-        <nav aria-label="Projects">
-            <ul class="project-list">
-                <li><a href="/polar-expedition/">Polar Expedition</a></li>
-                <li><a href="/music-game-engine/">Music Game Engine</a></li>
-                <li><a href="/jpeg-compressor/">JPEG Compressor</a></li>
-                <li><a href="/glints/">Glints · Scratched Metal</a></li>
-            </ul>
-        </nav>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="wrap site-header-inner">
+            <a class="wordmark" href="/">Bowen Xu</a>
+            <nav class="site-nav" aria-label="Portfolio">
+                <a href="/notes/">Notes</a>
+                <a href="/homework/">Homework</a>
+                <a href="/projects/" aria-current="page">Projects</a>
+            </nav>
+        </div>
+    </header>
+    <main class="wrap page projects" id="main">
+        <header class="page-intro">
+            <h1>Projects</h1>
+        </header>
+        <ul class="project-grid">
+            <li>
+                <a class="project-card" href="/polar-expedition/">
+                    <div class="preview">
+                        <img src="/polar-expedition/media/camp-window-640.webp" width="640" height="360" alt="A timber hut with a lit window in a snowy landscape">
+                    </div>
+                    <div class="project-copy">
+                        <h2>Polar Expedition</h2>
+                        <p>A first-person survival game set on a polar island in the early twentieth century.</p>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a class="project-card" href="/music-game-engine/">
+                    <div class="preview">
+                        <img src="/music-game-engine/assets/preview/gallery-player-drop3d-448.webp" width="448" height="252" alt="A 3D rhythm game playfield with elevated notes">
+                    </div>
+                    <div class="project-copy">
+                        <h2>Music Game Engine</h2>
+                        <p>A C++20 and Vulkan rhythm game engine with a Windows editor and Android playback.</p>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a class="project-card" href="/jpeg-compressor/">
+                    <div class="preview preview--jpeg">
+                        <img src="/jpeg-compressor/assets/original.png" width="1191" height="916" alt="The encoder’s test image with colored lines crossing on white" loading="lazy">
+                    </div>
+                    <div class="project-copy">
+                        <h2>JPEG Compressor</h2>
+                        <p>A baseline BMP-to-JPEG encoder in C++ with an interactive output comparison.</p>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a class="project-card" href="/glints/">
+                    <div class="preview">
+                        <img src="/glints/media/detail-pndf.png" width="360" height="300" alt="Fine arcs of scratches lit around a specular highlight" loading="lazy">
+                    </div>
+                    <div class="project-copy">
+                        <h2>Glints · Scratched Metal</h2>
+                        <p>A C++ path-tracing project comparing three ways to render glints on scratched metal.</p>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </div>
+                </a>
+            </li>
+        </ul>
     </main>
 </body>
 </html>

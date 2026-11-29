@@ -1,91 +1,53 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Homework</title>
-    <style>
-        /* 这里使用的是和 Notes 页面完全相同的样式，保持网站风格统一 */
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f4f4f9;
-            color: #333333;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 50px 20px;
-        }
-
-        h1 {
-            color: #2c3e50;
-            border-bottom: 2px solid #3498db; /* 蓝色的下划线装饰 */
-            padding-bottom: 10px;
-            margin-bottom: 30px;
-        }
-
-        ul {
-            list-style-type: none; 
-            padding: 0;
-        }
-
-        /* 作业列表的卡片化设计 */
-        li {
-            background-color: white;
-            margin-bottom: 15px;
-            padding: 15px 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-            display: flex; /* 让标题和日期左右分开 */
-            justify-content: space-between;
-            align-items: center;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        /* 鼠标悬停时的浮动效果 */
-        li:hover {
-            transform: translateX(8px); 
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-        }
-
-        a {
-            color: #3498db;
-            text-decoration: none;
-            font-size: 1.1em;
-            font-weight: bold;
-        }
-
-        a:hover {
-            color: #2c3e50;
-        }
-
-        .date {
-            color: #95a5a6;
-            font-size: 0.9em;
-        }
-
-        /* 返回按钮的专属样式 */
-        .back-btn {
-            display: inline-block;
-            margin-bottom: 20px; /* 和下面的标题拉开一点距离 */
-            color: #7f8c8d; /* 柔和的灰色，不抢主标题的风头 */
-            text-decoration: none; /* 去掉下划线 */
-            font-size: 0.95em;
-            font-weight: bold;
-            transition: color 0.3s ease, transform 0.3s ease;
-        }
-        
-        /* 鼠标悬停时的效果：颜色变深，稍微向左移动一点点，暗示“返回” */
-        .back-btn:hover {
-            color: #3498db; 
-            transform: translateX(-5px); 
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f9faf7">
+    <meta name="description" content="Course assignments and analyses.">
+    <title>Homework · Bowen Xu</title>
+    <link rel="stylesheet" href="/assets/portfolio-hub.css">
 </head>
 <body>
-    <a href="/" class="back-btn">← 返回主页</a>
-    <h1>Homework</h1>
-    <ul>
-        <li><a href="Homework 3_ Style Analysis of Super Mario Odyssey">Homework 3</a> <span class="date">2025-11-29</span></li>
-        <li><a href="Week 6 Homework">Homework 6</a> <span class="date">2025-12-19</span></li>
-        <li><a href="Week 10 Homework">Homework 10</a> <span class="date">2026-01-30</span></li>
-    </ul>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="wrap site-header-inner">
+            <a class="wordmark" href="/">Bowen Xu</a>
+            <nav class="site-nav" aria-label="Portfolio">
+                <a href="/notes/">Notes</a>
+                <a href="/homework/" aria-current="page">Homework</a>
+                <a href="/projects/">Projects</a>
+            </nav>
+        </div>
+    </header>
+    <main class="wrap page archive" id="main">
+        <header class="page-intro">
+            <h1>Homework</h1>
+            <p>Course assignments and analyses.</p>
+        </header>
+        <ul class="entry-list">
+            <li>
+                <a class="entry" href="Homework 3_ Style Analysis of Super Mario Odyssey">
+                    <span class="entry-title">Homework 3</span>
+                    <time datetime="2025-11-29">Nov 29, 2025</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+            <li>
+                <a class="entry" href="Week 6 Homework">
+                    <span class="entry-title">Homework 6</span>
+                    <time datetime="2025-12-19">Dec 19, 2025</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+            <li>
+                <a class="entry" href="Week 10 Homework">
+                    <span class="entry-title">Homework 10</span>
+                    <time datetime="2026-01-30">Jan 30, 2026</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+        </ul>
+    </main>
 </body>
 </html>

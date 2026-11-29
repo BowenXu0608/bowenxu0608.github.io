@@ -1,101 +1,95 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Articles</title>
-    <style>
-        /* 1. 保持与主页一致的整体风格 */
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f4f4f9;
-            color: #333333;
-            max-width: 800px; /* 限制内容的最大宽度，让阅读视线更集中 */
-            margin: 0 auto; /* 让内容块在屏幕中水平居中 */
-            padding: 50px 20px;
-        }
-
-        /* 2. 标题样式 */
-        h1 {
-            color: #2c3e50;
-            border-bottom: 2px solid #3498db; /* 加一条蓝色的下划线，作为装饰和分割 */
-            padding-bottom: 10px;
-            margin-bottom: 30px;
-        }
-
-        /* 3. 列表整体（去掉默认小黑点和内边距） */
-        ul {
-            list-style-type: none; 
-            padding: 0;
-        }
-
-        /* 4. 每一行（文章条目）的“卡片化”设计 */
-        li {
-            background-color: white; /* 给每个条目白色的背景 */
-            margin-bottom: 15px; /* 条目之间的间距 */
-            padding: 15px 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05); /* 加一层淡淡的阴影 */
-            display: flex; /* 使用 Flexbox 布局魔法... */
-            justify-content: space-between; /* ...把标题推到最左边，日期推到最右边 */
-            align-items: center; /* 让它们在垂直方向对齐 */
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        /* 当鼠标放上去时，条目向右轻轻滑动并加深阴影 */
-        li:hover {
-            transform: translateX(8px); 
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-        }
-
-        /* 5. 文章链接的样式 */
-        a {
-            color: #3498db;
-            text-decoration: none; /* 去掉下划线 */
-            font-size: 1.1em;
-            font-weight: bold;
-        }
-
-        a:hover {
-            color: #2c3e50; /* 悬停时链接颜色变深 */
-        }
-
-        /* 6. 日期的专属样式 */
-        .date {
-            color: #95a5a6; /* 灰色的字体，不喧宾夺主 */
-            font-size: 0.9em;
-        }
-
-        /* 返回按钮的专属样式 */
-        .back-btn {
-            display: inline-block;
-            margin-bottom: 20px; /* 和下面的标题拉开一点距离 */
-            color: #7f8c8d; /* 柔和的灰色，不抢主标题的风头 */
-            text-decoration: none; /* 去掉下划线 */
-            font-size: 0.95em;
-            font-weight: bold;
-            transition: color 0.3s ease, transform 0.3s ease;
-        }
-
-        /* 鼠标悬停时的效果：颜色变深，稍微向左移动一点点，暗示“返回” */
-        .back-btn:hover {
-            color: #3498db; 
-            transform: translateX(-5px); 
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f9faf7">
+    <meta name="description" content="Weekly course notes.">
+    <title>Notes · Bowen Xu</title>
+    <link rel="stylesheet" href="/assets/portfolio-hub.css">
 </head>
 <body>
-    <a href="/" class="back-btn">← 返回主页</a>
-    <h1>Articles</h1>
-    <ul>
-        <li><a href="week 2 notes">Week 2 notes</a> <span class="date">2025-11-22</span></li>
-        <li><a href="week 3 notes">Week 3 notes</a> <span class="date">2025-11-29</span></li>
-        <li><a href="week 4 notes">Week 4 notes</a> <span class="date">2025-12-06</span></li>
-        <li><a href="week 5 notes">Week 5 notes</a> <span class="date">2025-12-13</span></li>
-        <li><a href="Week 9 Notes">Week 9 notes</a> <span class="date">2025-12-13</span></li>
-        <li><a href="Week 10 Notes">Week 10 notes</a> <span class="date">2026-01-31</span></li>
-        <li><a href="week 11 notes">Week 11 notes</a> <span class="date">2026-02-07</span></li>
-        <li><a href="week 12 notes">Week 12 notes</a> <span class="date">2026-02-14</span></li>
-        <li><a href="Week 13 Notes">Week 13 notes</a> <span class="date">2026-02-14</span></li>
-    </ul>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="wrap site-header-inner">
+            <a class="wordmark" href="/">Bowen Xu</a>
+            <nav class="site-nav" aria-label="Portfolio">
+                <a href="/notes/" aria-current="page">Notes</a>
+                <a href="/homework/">Homework</a>
+                <a href="/projects/">Projects</a>
+            </nav>
+        </div>
+    </header>
+    <main class="wrap page archive" id="main">
+        <header class="page-intro">
+            <h1>Notes</h1>
+            <p>Weekly course notes.</p>
+        </header>
+        <ul class="entry-list">
+            <li>
+                <a class="entry" href="week 2 notes">
+                    <span class="entry-title">Week 2 notes</span>
+                    <time datetime="2025-11-22">Nov 22, 2025</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+            <li>
+                <a class="entry" href="week 3 notes">
+                    <span class="entry-title">Week 3 notes</span>
+                    <time datetime="2025-11-29">Nov 29, 2025</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+            <li>
+                <a class="entry" href="week 4 notes">
+                    <span class="entry-title">Week 4 notes</span>
+                    <time datetime="2025-12-06">Dec 6, 2025</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+            <li>
+                <a class="entry" href="week 5 notes">
+                    <span class="entry-title">Week 5 notes</span>
+                    <time datetime="2025-12-13">Dec 13, 2025</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+            <li>
+                <a class="entry" href="Week 9 Notes">
+                    <span class="entry-title">Week 9 notes</span>
+                    <time datetime="2025-12-13">Dec 13, 2025</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+            <li>
+                <a class="entry" href="Week 10 Notes">
+                    <span class="entry-title">Week 10 notes</span>
+                    <time datetime="2026-01-31">Jan 31, 2026</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+            <li>
+                <a class="entry" href="week 11 notes">
+                    <span class="entry-title">Week 11 notes</span>
+                    <time datetime="2026-02-07">Feb 7, 2026</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+            <li>
+                <a class="entry" href="week 12 notes">
+                    <span class="entry-title">Week 12 notes</span>
+                    <time datetime="2026-02-14">Feb 14, 2026</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+            <li>
+                <a class="entry" href="Week 13 Notes">
+                    <span class="entry-title">Week 13 notes</span>
+                    <time datetime="2026-02-14">Feb 14, 2026</time>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            </li>
+        </ul>
+    </main>
 </body>
 </html>
