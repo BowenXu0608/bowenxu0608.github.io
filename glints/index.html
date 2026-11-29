@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="GAMES101 图形学课程项目。在 C++ 路径追踪器中实现 P-NDF，比较三种方法对划痕金属闪光的表现，并展示对应原理与源码。">
-  <meta name="theme-color" content="#141619">
+  <meta name="theme-color" content="#f9faf7">
   <title>Glints · 划痕金属的镜面闪光</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=light">
   <script src="compare.js" defer></script>
 </head>
 <body>
   <main id="main" class="shell">
     <section class="intro" aria-labelledby="title">
-      <p class="eyebrow">GAMES101 · C++ 图形学课程项目</p>
+      <p class="eyebrow">Games101 Final Project</p>
       <div class="intro-grid">
         <h1 id="title">划痕金属的<br><em>镜面闪光</em></h1>
         <div class="intro-copy">
@@ -29,14 +29,14 @@
       <figure class="film">
         <video controls muted playsinline preload="metadata" width="2192" height="498"
                aria-label="小方灯从左到右扫过金属板的三种渲染方法对照">
-          <source src="media/glints-1024-sweep.mp4" type="video/mp4">
+          <source src="media/glints-1024-sweep.mp4?v=en" type="video/mp4">
           此浏览器无法播放扫光视频。
         </video>
         <figcaption>灯移过板面时，单点法线和 P-NDF 两栏都能看见高光周围的细划痕，P-NDF 的弧线更连贯。平滑 Beckmann 的高光是一团随灯移动的光斑。</figcaption>
       </figure>
       <figure class="still">
         <figcaption>同一灯位的静态对照</figcaption>
-        <img src="media/glints-1024-still.png" width="2192" height="498" loading="lazy"
+        <img src="media/glints-1024-still.png?v=en" width="2192" height="498" loading="lazy"
              alt="视频中段的同一灯位下，单点法线、平滑 Beckmann 和 P-NDF 的划痕高光对照">
       </figure>
       <section class="detail" aria-labelledby="detail-title">
