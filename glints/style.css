@@ -36,7 +36,7 @@ h1 em { color: var(--accent); font-style: normal; }
 .intro-copy p + p { margin-top: .65rem; }
 .intro-copy .topic-papers { font-size: .95rem; }
 .topic-papers a { white-space: nowrap; }
-.paper-link { color: var(--accent); text-underline-offset: .17em; }
+.paper-link, .scope a { color: var(--accent); text-underline-offset: .17em; }
 .media-heading { display: flex; justify-content: space-between; gap: .75rem 1rem; margin-bottom: .8rem; align-items: baseline; }
 .media-heading h2 { font-size: clamp(1.1rem, 2vw, 1.55rem); font-weight: 670; }
 .media-heading span, .detail > p { color: var(--quiet); font-size: .9rem; }
@@ -59,6 +59,8 @@ h1 em { color: var(--accent); font-style: normal; }
 .scope { margin: 1.25rem 0 2.8rem; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: .4rem; background: var(--panel); padding: 1rem 1.15rem; }
 .scope h3 { font-size: 1.08rem; margin-bottom: .2rem; }
 .scope p { color: var(--body); max-width: 82ch; }
+.scope p + p { margin-top: .65rem; }
+.scope strong { color: var(--ink); }
 .chapters article { padding: 0 0 2.85rem; margin-bottom: 2.75rem; border-bottom: 1px solid var(--line); }
 .chapters article:last-child { border-bottom: 0; margin-bottom: 0; }
 .chapters article header { margin-bottom: .85rem; }

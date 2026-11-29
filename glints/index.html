@@ -8,7 +8,7 @@
   <title>Glints on Scratched Metal</title>
   <link rel="alternate" hreflang="zh-CN" href="zh.html">
   <link rel="alternate" hreflang="en" href="./">
-  <link rel="stylesheet" href="style.css?v=course-topic">
+  <link rel="stylesheet" href="style.css?v=course-topic-2">
   <link rel="stylesheet" href="/assets/project-return.css?v=2">
   <script src="compare.js?v=bilingual" defer></script>
 </head>
@@ -69,9 +69,10 @@
         <h2 id="implementation-title">Implementation</h2>
         <p>Each excerpt lists its source file and line numbers. <a class="paper-link" href="https://github.com/BowenXu0608/glints-rendering">View the full source</a></p>
       </div>
-      <aside class="scope">
-        <h3>Path-tracing framework</h3>
-        <p>The path tracer uses the external framework from Peter Shirley et al.'s <cite>Ray Tracing: The Rest of Your Life</cite> v4.0.2. It provides the camera, scene geometry, ray intersections, material interfaces, and path recursion. I added normal-map preprocessing, P-NDF evaluation, material sampling, and multiple importance sampling (MIS), then built the comparison scene and export scripts. AI assisted with parts of the code, including batching the light sweep and exporting the video.</p>
+      <aside class="scope" aria-labelledby="framework-title">
+        <h3 id="framework-title">External path-tracing framework</h3>
+        <p><strong>This project uses the open-source path tracer from <cite><a href="https://raytracing.github.io/books/RayTracingTheRestOfYourLife.html">Ray Tracing: The Rest of Your Life</a></cite> v4.0.2.</strong> The framework by Peter Shirley, Trevor David Black, and Steve Hollasch supplies the camera, scene geometry, ray intersections, material interfaces, and recursive path tracing.</p>
+        <p>I added normal-map preprocessing, P-NDF evaluation and sampling, and the multiple importance sampling (MIS) step that combines the area-light and BRDF contributions for glint shading. The project also includes the comparison scene and scripts for rendering and export.</p>
       </aside>
 
       <div class="chapters">

@@ -8,7 +8,7 @@
   <title>Glints · 划痕金属的镜面闪光</title>
   <link rel="alternate" hreflang="zh-CN" href="zh.html">
   <link rel="alternate" hreflang="en" href="./">
-  <link rel="stylesheet" href="style.css?v=course-topic">
+  <link rel="stylesheet" href="style.css?v=course-topic-2">
   <link rel="stylesheet" href="/assets/project-return.css?v=2">
   <script src="compare.js?v=bilingual" defer></script>
 </head>
@@ -69,9 +69,10 @@
         <h2 id="implementation-title">实现过程</h2>
         <p>代码旁标了原文件和行号。<a class="paper-link" href="https://github.com/BowenXu0608/glints-rendering">完整项目源码</a></p>
       </div>
-      <aside class="scope">
-        <h3>外部路径追踪框架</h3>
-        <p>路径追踪用的是 Peter Shirley 等人的外部框架 <cite>Ray Tracing: The Rest of Your Life</cite> v4.0.2。相机、几何体、求交、材质接口和光线递归都由框架提供。我在框架里加了法线贴图预处理、P-NDF 求值、材质采样和多重重要性采样（MIS），也写了用来做对照的场景和出图脚本。部分代码有 AI 协助，包括批量扫光和视频导出。</p>
+      <aside class="scope" aria-labelledby="framework-title">
+        <h3 id="framework-title">外部路径追踪框架</h3>
+        <p><strong>本项目的路径追踪基于 <cite><a href="https://raytracing.github.io/books/RayTracingTheRestOfYourLife.html">Ray Tracing: The Rest of Your Life</a></cite> v4.0.2 的开源代码。</strong>框架由 Peter Shirley、Trevor David Black 和 Steve Hollasch 编写，提供相机、场景几何、光线求交、材质接口和光线路径的递归追踪。</p>
+        <p>我在这个框架上实现了法线贴图预处理、P-NDF 求值与采样，并用多重重要性采样（MIS）合并面光源和 BRDF 采样的贡献。项目还包含对照场景、渲染和导出脚本。</p>
       </aside>
 
       <div class="chapters">
