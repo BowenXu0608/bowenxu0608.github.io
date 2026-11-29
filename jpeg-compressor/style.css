@@ -147,14 +147,10 @@ h2 + p { margin-top: .55rem; }
 
 .pipeline p + p { margin-top: .7rem; }
 
-.equations,
-.example {
+.equations {
   margin-block: .9rem;
   padding: .65rem .85rem;
   background: #edf2ed;
-}
-
-.equations {
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--line);
@@ -171,12 +167,6 @@ h2 + p { margin-top: .55rem; }
   .dct-equation math { font-size: .9rem; }
 }
 
-.example {
-  max-width: 67ch;
-  border-inline-start: 3px solid var(--teal);
-}
-
-.example strong { margin-inline-end: .3rem; }
 .diagram { margin-block: 1rem; max-width: 47rem; }
 .diagram-chroma { max-width: 32rem; }
 .diagram-zigzag { max-width: 29rem; }

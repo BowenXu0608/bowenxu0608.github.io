@@ -34,7 +34,6 @@
           <h3>读取 BMP</h3>
           <p>程序顺序读取 14 字节文件头和 40 字节信息头，从中取出宽高并检查 <code>BM</code> 签名。这份实现读取的是像素区紧跟两段头的 24 位、未压缩、从底向上的 BMP，直接从字节偏移 54 处开始读像素。</p>
           <p>一行有 <code>3 × width</code> 字节的 BGR 像素，文件中的行长度补齐到 4 字节边界。程序用 <code>(4 − (3 × width) % 4) % 4</code> 求填充字节数，读完像素后跳过填充。再把文件中的第 <code>i</code> 行放到内存的第 <code>height − 1 − i</code> 行，同时把每个像素从 BGR 转成 RGB。</p>
-          <p class="example"><strong>样图实算</strong> 宽度 1191 像素，一行像素占 3573 字节，补 3 字节后每行占 3576 字节。</p>
           <figure class="code">
             <figcaption>
               <span>文件头、行对齐与像素读取</span>
@@ -86,7 +85,6 @@ vector&lt;uint8_t&gt; <span class="function">rowBuffer</span>(width * 3);
             <p><var>C</var><sub>r</sub> = 0.5<var>R</var> − 0.4187<var>G</var> − 0.0813<var>B</var> + 128</p>
           </div>
           <p>T.871 的转换公式对结果四舍五入。这份 C++ 实现先把每个结果限制在 <code>[0, 255]</code>，转为 <code>unsigned char</code> 时截去小数。</p>
-          <p class="example"><strong>像素示例</strong> RGB <code>(200, 100, 50)</code> 算出 <code>(124.2, 86.13, 182.065)</code>，保存为 <code>(124, 86, 182)</code>。</p>
           <figure class="code">
             <figcaption>
               <span>YCbCr 分量计算</span>
@@ -122,7 +120,6 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
           <div class="equations">
             <p><var>C</var><sub>420</sub>[<var>i</var>, <var>j</var>] = (<var>C</var>[2<var>i</var>, 2<var>j</var>] + <var>C</var>[2<var>i</var>, 2<var>j</var> + 1] + <var>C</var>[2<var>i</var> + 1, 2<var>j</var>] + <var>C</var>[2<var>i</var> + 1, 2<var>j</var> + 1]) / 4 − 128</p>
           </div>
-          <p class="example"><strong>色度示例</strong> 四个 Cb 值 <code>90、110、130、150</code> 的平均值是 <code>120</code>，送进 DCT 的对应值是 <code>−8</code>。</p>
           <p>编码器按 16×16 像素扫描最小编码单元（MCU）。每个 MCU 按左上、右上、左下、右下的顺序编码四个 8×8 的 Y 块，随后编码各一个 8×8 的 Cb 和 Cr 块。超出图像的位置重复最近的边缘像素。</p>
           <figure class="code">
             <figcaption>
@@ -213,7 +210,6 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
             </math>
           </div>
           <p>归一化因子 <var>C</var>(0) = 1/√2，其余 <var>C</var>(<var>k</var>) = 1。<var>B</var><sub><var>k</var></sub>(<var>t</var>) 是频率 <var>k</var> 在位置 <var>t</var> 的余弦基函数。<var>F</var>(0,0) 是 DC，等于中心化块平均值的 8 倍。其余 63 项是 AC，表示块内不同频率的变化。 <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=31">JPEG T.81 A.3.3</a></p>
-          <p class="example"><strong>常量块示例</strong> 如果 64 个中心化样本都是 <code>12</code>，则 DC 为 <code>96</code>，所有 AC 在理论上均为零。</p>
           <figure class="code">
             <figcaption>
               <span>二维 DCT</span>
@@ -241,7 +237,6 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
           <h3>量化亮度与色度系数</h3>
           <p>这两张固定的 8×8 量化表来自 JPEG 标准 ITU-T T.81 附录 K。K.1 用于 Y，K.2 由 Cb、Cr 共用。标准把它们列为根据视觉实验得到的示例表，编码器采用了这些数值。 <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=147">JPEG T.81 表 K.1、K.2</a></p>
           <p>每个频率位置独立处理。编码时用同位置的表值相除，再用 <code>std::round</code> 取整，得到 <code>q[u,v] = round(F[u,v] / Q[u,v])</code>。解码时才逐项乘回去，得到 <code>F̂[u,v] = q[u,v] × Q[u,v]</code>，然后送进逆 DCT。表值越大，量化步长越大，小幅值系数越容易变成零。</p>
-          <p class="example"><strong>亮度示例</strong> 在数组位置 <code>[0,1]</code>，表值为 <code>11</code>。系数 <code>34</code> 编码成 <code>round(34 / 11) = 3</code>，解码得到 <code>3 × 11 = 33</code>。</p>
           <figure class="code">
             <figcaption>
               <span>两张固定量化表与量化函数</span>
@@ -296,7 +291,7 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
             <figcaption>0 是单独处理的 DC，1–63 是进入游程编码的 AC。</figcaption>
           </figure>
           <p>程序为每个非零 AC 写一对 <code>(run, level)</code>，其中 <code>run</code> 是它前面的连续零数，<code>level</code> 是系数值。遇到非零 AC 前有至少 16 个零时，每 16 个零先发一个 ZRL，剩余零数再放进该 AC 的 <code>run</code>。余下系数全为零时用 EOB 结束。如果第 63 项恰好非零，就无需 EOB。</p>
-          <p class="example"><strong>游程示例</strong> <code>0, 0, 3</code> 记为 <code>(2, 3)</code>。17 个零后接 <code>−3</code> 时，记为一个 ZRL，再记 <code>(1, −3)</code>。在这份实现的内部表示中，ZRL 是 <code>(15, 0)</code>，EOB 是 <code>(0, 0)</code>。</p>
+          <p>在这份实现的内部表示中，ZRL 是 <code>(15, 0)</code>，EOB 是 <code>(0, 0)</code>。</p>
           <figure class="code">
             <figcaption>
               <span>之字形顺序与 AC 游程</span>
@@ -367,8 +362,6 @@ std::vector&lt;RLEPair&gt; <span class="function">performRealRLE</span>(<span cl
             <p><var>a</var> = <var>v</var> (<var>v</var> &gt; 0), &nbsp; <var>a</var> = <var>v</var> + 2<sup><var>s</var></sup> − 1 (<var>v</var> &lt; 0)</p>
           </div>
           <p>程序从标准示例表读取每种码长的符号数量和排列顺序，据此构造规范霍夫曼码。码值从 0 起，同一码长内每分配一个符号就加 1，处理完该码长后把码值左移一位，再处理下一码长。对 DC 用类别 <var>s</var> 查表。普通 AC 用 <code>(run &lt;&lt; 4) | s</code> 查表，EOB 和 ZRL 分别用 <code>0x00</code> 和 <code>0xF0</code>。码字后紧跟该值的幅值位。 <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=53">JPEG T.81 附录 C、F 和 K.3</a></p>
-          <p class="example"><strong>亮度 DC 示例</strong> 上一块 DC 为 <code>10</code>，当前块为 <code>7</code>，差值为 <code>−3</code>。类别 <code>2</code> 对应霍夫曼码 <code>011</code>，幅值位为 <code>00</code>，共写出 <code>01100</code>。</p>
-          <p class="example"><strong>亮度 AC 示例</strong> <code>(2, 3)</code> 的幅值类别是 <code>2</code>，符号为 <code>0x22</code>。先写霍夫曼码 <code>11111001</code>，再写幅值位 <code>11</code>。</p>
           <figure class="code">
             <figcaption>
               <span>幅值位数与位序列</span>
@@ -450,7 +443,6 @@ VLI <span class="function">getVLI</span>(<span class="keyword">int</span> value)
           <h3>打包比特流</h3>
           <p><code>writeBits(bits, length)</code> 先把缓冲区左移 <code>length</code> 位，再把新位并到末尾。积满 8 位就从尚未写出的位里取最早的一个字节，先写高位。一个符号可跨越字节边界，块与块之间也连续写入。</p>
           <p>扫描数据中每遇到一个 <code>FF</code> 字节，就补写 <code>00</code>。解码器因此能把数据中的 <code>FF 00</code> 与文件标记区分开来。最后一次 <code>flush()</code> 用 1 补满不足 8 位的尾字节，这个字节同样遵循补写规则。</p>
-          <p class="example"><strong>打包示例</strong> 如果尾部剩下 <code>101</code> 和 <code>11</code>，拼成 <code>10111</code>，再补三个 1 得到 <code>10111111</code>（<code>BF</code>）。若形成的字节是 <code>FF</code>，则写出 <code>FF 00</code>。</p>
           <figure class="code">
             <figcaption>
               <span>位缓冲、字节填充与收尾</span>
@@ -495,7 +487,7 @@ VLI <span class="function">getVLI</span>(<span class="keyword">int</span> value)
               <tr><th scope="row">EOI</th><td><code>FF D9</code></td><td>图像结束。</td></tr>
             </tbody>
           </table>
-          <p class="example"><strong>段长度示例</strong> DQT 的长度为 <code>2 + 2 × (1 + 64) = 132</code> 字节。前 2 字节是长度，之后每张表有 1 字节的精度和表 ID，加上 64 个量化值。</p>
+          <p>DQT 使用 <var>n</var> 张 8 位量化表时，段长度为 <code>L_DQT = 2 + n × (1 + 64)</code> 字节。前 2 字节记录长度，每张表再使用 1 字节记录精度和表 ID，随后是 64 个量化值。</p>
           <figure class="code">
             <figcaption>
               <span>标记段与扫描数据</span>

@@ -34,7 +34,6 @@
           <h3>Read the BMP</h3>
           <p>The program reads the 14-byte file header and 40-byte information header, checks the <code>BM</code> signature and takes the dimensions from the headers. This implementation reads 24-bit uncompressed bottom-up BMPs whose pixel array immediately follows those headers, starting at byte offset 54.</p>
           <p>Each row contains <code>3 × width</code> bytes of BGR pixels. The file pads each row to a 4-byte boundary. The loader calculates <code>(4 − (3 × width) % 4) % 4</code> bytes of padding and skips them. It places file row <code>i</code> at memory row <code>height − 1 − i</code> and reorders each pixel from BGR to RGB.</p>
-          <p class="example"><strong>Sample image</strong> At 1191 pixels wide, each row takes 3573 pixel bytes plus 3 padding bytes, for a stride of 3576 bytes.</p>
           <figure class="code">
             <figcaption>
               <span>Headers, row padding and pixel loading</span>
@@ -86,7 +85,6 @@ vector&lt;uint8_t&gt; <span class="function">rowBuffer</span>(width * 3);
             <p><var>C</var><sub>r</sub> = 0.5<var>R</var> − 0.4187<var>G</var> − 0.0813<var>B</var> + 128</p>
           </div>
           <p>T.871 specifies rounding the result. This C++ implementation clamps each result to <code>[0, 255]</code> and converts it to <code>unsigned char</code>, which discards the fractional part.</p>
-          <p class="example"><strong>Pixel example</strong> RGB <code>(200, 100, 50)</code> gives <code>(124.2, 86.13, 182.065)</code>, stored as <code>(124, 86, 182)</code>.</p>
           <figure class="code">
             <figcaption>
               <span>YCbCr component conversion</span>
@@ -122,7 +120,6 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
           <div class="equations">
             <p><var>C</var><sub>420</sub>[<var>i</var>, <var>j</var>] = (<var>C</var>[2<var>i</var>, 2<var>j</var>] + <var>C</var>[2<var>i</var>, 2<var>j</var> + 1] + <var>C</var>[2<var>i</var> + 1, 2<var>j</var>] + <var>C</var>[2<var>i</var> + 1, 2<var>j</var> + 1]) / 4 − 128</p>
           </div>
-          <p class="example"><strong>Chroma example</strong> Four Cb values <code>90, 110, 130, 150</code> average to <code>120</code>, so the corresponding DCT input is <code>−8</code>.</p>
           <p>The minimum coded unit (MCU) spans 16 × 16 pixels. The encoder writes four 8 × 8 luma blocks in top-left, top-right, bottom-left and bottom-right order, followed by one 8 × 8 block each for Cb and Cr. Coordinates outside the image repeat the nearest edge pixel.</p>
           <figure class="code">
             <figcaption>
@@ -213,7 +210,6 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
             </math>
           </div>
           <p>The normalization is <var>C</var>(0) = 1/√2 and <var>C</var>(<var>k</var>) = 1 for the other indices. <var>B</var><sub><var>k</var></sub>(<var>t</var>) is the cosine basis at frequency <var>k</var> and position <var>t</var>. The DC term <var>F</var>(0,0) is eight times the mean of the shifted block. The remaining 63 AC terms describe variation within the block. <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=31">JPEG T.81 A.3.3</a></p>
-          <p class="example"><strong>Constant block example</strong> If all 64 shifted samples are <code>12</code>, DC is <code>96</code> and the ideal AC coefficients are all zero.</p>
           <figure class="code">
             <figcaption>
               <span>Two-dimensional DCT</span>
@@ -241,7 +237,6 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
           <h3>Quantize the luma and chroma coefficients</h3>
           <p>The two fixed 8 × 8 tables come from Annex K of JPEG standard ITU-T T.81. Y uses table K.1, and Cb and Cr share K.2. The standard gives them as example tables derived from visual experiments. This encoder uses those values directly. <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=147">JPEG T.81 tables K.1 and K.2</a></p>
           <p>Each frequency position is processed independently. The encoder divides by the corresponding table entry and applies <code>std::round</code> to get <code>q[u,v] = round(F[u,v] / Q[u,v])</code>. The decoder multiplies by that entry to get <code>F̂[u,v] = q[u,v] × Q[u,v]</code> before the inverse DCT. A larger entry gives a coarser quantization step, so small coefficients more readily become zero.</p>
-          <p class="example"><strong>Luma example</strong> The table entry at <code>[0,1]</code> is <code>11</code>. An input coefficient of <code>34</code> is encoded as <code>round(34 / 11) = 3</code>, then decoded to <code>3 × 11 = 33</code>.</p>
           <figure class="code">
             <figcaption>
               <span>Fixed quantization tables and routines</span>
@@ -296,7 +291,7 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
             <figcaption>0 is the DC coefficient. Entries 1–63 are the AC coefficients passed to run-length encoding.</figcaption>
           </figure>
           <p>For every nonzero AC coefficient the encoder records <code>(run, level)</code>, where <code>run</code> counts preceding zeros and <code>level</code> is the coefficient. When that run reaches 16, a ZRL symbol accounts for each group of 16 zeros and the remaining count goes into the AC pair. An EOB symbol ends the block when the remaining coefficients are zero. A nonzero coefficient at position 63 needs no EOB.</p>
-          <p class="example"><strong>Run-length examples</strong> <code>0, 0, 3</code> becomes <code>(2, 3)</code>. Seventeen zeros followed by <code>−3</code> become a ZRL and <code>(1, −3)</code>. Internally this implementation represents ZRL as <code>(15, 0)</code> and EOB as <code>(0, 0)</code>.</p>
+          <p>Internally this implementation represents ZRL as <code>(15, 0)</code> and EOB as <code>(0, 0)</code>.</p>
           <figure class="code">
             <figcaption>
               <span>Zigzag order and AC runs</span>
@@ -367,8 +362,6 @@ std::vector&lt;RLEPair&gt; <span class="function">performRealRLE</span>(<span cl
             <p><var>a</var> = <var>v</var> (<var>v</var> &gt; 0), &nbsp; <var>a</var> = <var>v</var> + 2<sup><var>s</var></sup> − 1 (<var>v</var> &lt; 0)</p>
           </div>
           <p>The encoder builds canonical Huffman codes from the example tables’ counts and symbol order. It starts at code zero, increments after assigning each symbol of a given length, then shifts left by one bit for the next length. DC looks up category <var>s</var>. Ordinary AC looks up <code>(run &lt;&lt; 4) | s</code>, while EOB and ZRL use <code>0x00</code> and <code>0xF0</code>. Amplitude bits follow the codeword. <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=53">JPEG T.81 Annexes C, F and K.3</a></p>
-          <p class="example"><strong>Luma DC example</strong> A previous DC of <code>10</code> and current DC of <code>7</code> give <code>−3</code>. Category <code>2</code> gives Huffman code <code>011</code> and amplitude bits <code>00</code>, producing <code>01100</code>.</p>
-          <p class="example"><strong>Luma AC example</strong> In <code>(2, 3)</code>, the magnitude category is <code>2</code>, giving symbol <code>0x22</code>. The encoder writes Huffman code <code>11111001</code>, then amplitude bits <code>11</code>.</p>
           <figure class="code">
             <figcaption>
               <span>Amplitude size and bit representation</span>
@@ -450,7 +443,6 @@ VLI <span class="function">getVLI</span>(<span class="keyword">int</span> value)
           <h3>Pack the entropy bitstream</h3>
           <p><code>writeBits(bits, length)</code> shifts the buffer left by <code>length</code> positions and appends the new bits. Whenever eight bits are ready, it emits the oldest pending byte, most significant bit first. A symbol may straddle two bytes, and consecutive blocks share the same bitstream.</p>
           <p>Every <code>FF</code> data byte in the scan is followed by <code>00</code>. The decoder can distinguish the data sequence <code>FF 00</code> from a file marker. The final <code>flush()</code> pads a partial byte with ones, and that byte follows the same stuffing rule.</p>
-          <p class="example"><strong>Packing example</strong> If the last fragments are <code>101</code> and <code>11</code>, they form <code>10111</code>. Three padding ones give <code>10111111</code> (<code>BF</code>). If a data byte is <code>FF</code>, the writer emits <code>FF 00</code>.</p>
           <figure class="code">
             <figcaption>
               <span>Bit buffer, byte stuffing and final padding</span>
@@ -495,7 +487,7 @@ VLI <span class="function">getVLI</span>(<span class="keyword">int</span> value)
               <tr><th scope="row">EOI</th><td><code>FF D9</code></td><td>Ends the image.</td></tr>
             </tbody>
           </table>
-          <p class="example"><strong>Segment length example</strong> DQT has length <code>2 + 2 × (1 + 64) = 132</code> bytes. The first two bytes hold the length. Each table uses one byte for precision and table ID, followed by 64 quantization values.</p>
+          <p>For <var>n</var> 8-bit quantization tables, the DQT segment length is <code>L_DQT = 2 + n × (1 + 64)</code> bytes. The first two bytes hold the length. Each table uses one byte for precision and table ID, followed by 64 quantization values.</p>
           <figure class="code">
             <figcaption>
               <span>Marker segments and scan data</span>
