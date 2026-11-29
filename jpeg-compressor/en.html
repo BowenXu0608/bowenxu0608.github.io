@@ -115,8 +115,8 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
           <h3>Subsample chroma at 4:2:0</h3>
           <p>4:2:0 keeps one Y sample per pixel. It halves the horizontal and vertical sampling rates of Cb and Cr, leaving each with one quarter as many samples. This encoder averages each chroma component separately over every 2 × 2 pixel group.</p>
           <figure class="diagram diagram-chroma">
-            <img src="assets/chroma-420-grid.png" width="640" height="372" loading="lazy" decoding="async" alt="A grid with four columns and two rows. Each cell has a Y sample. The centre of each 2 by 2 group has one Cb sample and one Cr sample at the same location.">
-            <figcaption>Four columns by two rows give eight Y samples. The two rows share chroma sampling. Each 2 × 2 group has one Cb and one Cr sample.</figcaption>
+            <img src="assets/chroma-420-sampling.png" width="640" height="326" loading="lazy" decoding="async" alt="A black-and-white four-column, two-row grid. Each cell has a solid circle. In each group, the top-left cell also has a hatched circle and the bottom-left cell an open circle.">
+            <figcaption>Solid circles are Y, hatched circles are Cb, and open circles are Cr. Each 2 × 2 group keeps four Y samples and averages one sample for each chroma channel. Separate symbols show the two chroma channels of the same group.</figcaption>
           </figure>
           <p>Let <var>C</var> stand for Cb or Cr, with output row <var>i</var> and column <var>j</var>. The encoder subtracts 128 from each chroma average and from each individual Y sample before the DCT.</p>
           <div class="equations">

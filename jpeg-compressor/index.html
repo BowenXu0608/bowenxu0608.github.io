@@ -115,8 +115,8 @@ YCbCr <span class="function">rgbToYCbCr</span>(Pixel p) {
           <h3>4:2:0 色度降采样</h3>
           <p>4:2:0 保留每个像素的 Y。Cb 和 Cr 的横向、纵向采样率都减半，因此各自只保留原来四分之一的采样点。这份实现对每组 2×2 像素分别求两个色度分量的平均值。</p>
           <figure class="diagram diagram-chroma">
-            <img src="assets/chroma-420-grid.png" width="640" height="372" loading="lazy" decoding="async" alt="一个四列两行的方格。每格一个 Y 采样点，左右两个 2×2 像素组的中心各有一对同位置的 Cb 和 Cr 采样点。">
-            <figcaption>4 列 × 2 行共有 8 个 Y 采样点。两行共享色度采样，左、右每组 2×2 像素各对应 1 个 Cb 和 1 个 Cr。</figcaption>
+            <img src="assets/chroma-420-sampling.png" width="640" height="326" loading="lazy" decoding="async" alt="四列两行的黑白采样格。八格各有一个实心圆。每组左上格还有一个斜线圆，左下格还有一个空心圆。">
+            <figcaption>实心圆是 Y，斜线圆是 Cb，空心圆是 Cr。每组 2×2 像素保留 4 个 Y，并对 Cb、Cr 各求一个均值。两种色度符号分开画，表示同一组的两个通道。</figcaption>
           </figure>
           <p>对 <var>C</var> 取 Cb 或 Cr，以 <var>i</var>、<var>j</var> 表示降采样后的行列。编码器在取均值后减 128，Y 则逐点减 128，再送进 DCT。</p>
           <div class="equations">
