@@ -72,7 +72,7 @@ p > code { background: var(--accent-soft); color: var(--ink); border-radius: .18
 .equations figcaption { color: var(--ink); font-weight: 700; padding: 0; }
 .equations p { margin: .28rem 0 .55rem; }
 .equation-line { overflow-x: auto; overscroll-behavior-inline: contain; margin: .34rem 0; padding: .12rem 0; }
-.equation-line math { display: block; width: max-content; max-width: none; text-align: start; font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math; font-size: clamp(.98rem, 2vw, 1.125rem); }
+.equation-line math { width: max-content; max-width: none; text-align: start; font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math; font-size: clamp(.98rem, 2vw, 1.125rem); }
 .chapters p.citation { margin: .85rem 0 0; color: var(--quiet); font-size: .87rem; }
 .code-block { margin: .8rem 0 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: .4rem; }
 .code-block figcaption, .code-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .8rem; }
