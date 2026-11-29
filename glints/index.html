@@ -8,7 +8,7 @@
   <title>Glints on Scratched Metal</title>
   <link rel="alternate" hreflang="zh-CN" href="zh.html">
   <link rel="alternate" hreflang="en" href="./">
-  <link rel="stylesheet" href="style.css?v=bilingual">
+  <link rel="stylesheet" href="style.css?v=course-topic">
   <link rel="stylesheet" href="/assets/project-return.css?v=2">
   <script src="compare.js?v=bilingual" defer></script>
 </head>
@@ -28,7 +28,9 @@
       <div class="intro-grid">
         <h1 id="title">Glints on<br><em>Scratched Metal</em></h1>
         <div class="intro-copy">
-          <p>As the light moves, one scratch fades and another catches the light. I implemented P-NDF in C++ to model the distribution of surface normals within a pixel's footprint. I rendered the same scene with point-sampled normals and a smooth Beckmann distribution for comparison. <a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints2.pdf">Read the paper by Yan et al.</a></p>
+          <p>I completed “Rendering Glints on Complex Surfaces” (§2.2.5), one of the GAMES101 final project options. I implemented Yan et al.’s 2016 method in C++ to estimate the distribution of surface normals within a pixel’s footprint (P-NDF) from a high-resolution normal map.</p>
+          <p>I swept a small square light across a scratched metal plate and rendered the same scene with P-NDF, point-sampled normals, and a smooth Beckmann model.</p>
+          <p class="topic-papers">Papers from the assignment <a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints.pdf">Yan et al. (2014)</a> · <a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints2.pdf">Yan et al. (2016)</a></p>
         </div>
       </div>
     </section>
@@ -716,7 +718,8 @@
     <footer id="references" aria-labelledby="reference-title">
       <h2 id="reference-title">References</h2>
       <ul>
-        <li>Ling-Qi Yan, Miloš Hašan, Steve Marschner, and Ravi Ramamoorthi (2016). <cite>Position-Normal Distributions for Efficient Rendering of Specular Microstructure</cite>.</li>
+        <li>Ling-Qi Yan, Miloš Hašan, Wenzel Jakob, Jason Lawrence, Steve Marschner, and Ravi Ramamoorthi (2014). <cite><a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints.pdf">Rendering Glints on High-Resolution Normal-Mapped Specular Surfaces</a></cite>.</li>
+        <li>Ling-Qi Yan, Miloš Hašan, Steve Marschner, and Ravi Ramamoorthi (2016). <cite><a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints2.pdf">Position-Normal Distributions for Efficient Rendering of Specular Microstructure</a></cite>.</li>
         <li>The normal map is the 2048×2048 OpenGL version of ambientCG’s Scratches 003 (CC0). It is tiled three times along both U and V, and the tangent-plane normal components are scaled to 20% of their original values.</li>
         <li>Path-tracing framework from <cite>Ray Tracing: The Rest of Your Life</cite> v4.0.2 (CC0).</li>
         <li>16-bit PNG decoding uses stb_image.</li>

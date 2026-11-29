@@ -8,7 +8,7 @@
   <title>Glints · 划痕金属的镜面闪光</title>
   <link rel="alternate" hreflang="zh-CN" href="zh.html">
   <link rel="alternate" hreflang="en" href="./">
-  <link rel="stylesheet" href="style.css?v=bilingual">
+  <link rel="stylesheet" href="style.css?v=course-topic">
   <link rel="stylesheet" href="/assets/project-return.css?v=2">
   <script src="compare.js?v=bilingual" defer></script>
 </head>
@@ -28,7 +28,9 @@
       <div class="intro-grid">
         <h1 id="title">划痕金属的<br><em>镜面闪光</em></h1>
         <div class="intro-copy">
-          <p>小方灯扫过金属板，刚亮起的弧线暗下去，旁边的划痕又亮起来。我用 C++ 实现了 P-NDF，也就是像素覆盖区域内的法线分布，再把它和单点法线、平滑 Beckmann 放在同一个场景里比较。<a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints2.pdf">Yan 等人的原论文</a></p>
+          <p>我完成了 GAMES101 大作业中的一个选题「渲染复杂表面的闪光（Glints）效果」（§2.2.5）。我根据 Yan 等人 2016 年的论文，用 C++ 实现了 P-NDF，从高分辨率法线贴图估计像素覆盖范围内的法线分布。</p>
+          <p>我让一盏小方灯扫过带划痕的金属板，分别用 P-NDF、单点法线和平滑 Beckmann 模型渲染同一个场景。</p>
+          <p class="topic-papers">选题推荐论文 <a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints.pdf">Yan 等（2014）</a> · <a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints2.pdf">Yan 等（2016）</a></p>
         </div>
       </div>
     </section>
@@ -716,7 +718,8 @@
     <footer id="references" aria-labelledby="reference-title">
       <h2 id="reference-title">来源</h2>
       <ul>
-        <li>Ling-Qi Yan、Miloš Hašan、Steve Marschner、Ravi Ramamoorthi，2016。 <cite>Position-Normal Distributions for Efficient Rendering of Specular Microstructure</cite></li>
+        <li>Ling-Qi Yan、Miloš Hašan、Wenzel Jakob、Jason Lawrence、Steve Marschner、Ravi Ramamoorthi，2014。 <cite><a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints.pdf">Rendering Glints on High-Resolution Normal-Mapped Specular Surfaces</a></cite></li>
+        <li>Ling-Qi Yan、Miloš Hašan、Steve Marschner、Ravi Ramamoorthi，2016。 <cite><a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints2.pdf">Position-Normal Distributions for Efficient Rendering of Specular Microstructure</a></cite></li>
         <li>法线贴图采用 ambientCG 的 Scratches 003（CC0），使用 2048×2048 OpenGL 版。U、V 各铺 3 次，切平面法线分量取原来的 20%。</li>
         <li>路径追踪框架为 <cite>Ray Tracing: The Rest of Your Life</cite> v4.0.2（CC0）。</li>
         <li>16 位 PNG 通过 stb_image 解码。</li>

@@ -33,6 +33,9 @@ h1 { font-size: clamp(2.35rem, 6.4vw, 4.25rem); font-weight: 750; line-height: 1
 h1 em { color: var(--accent); font-style: normal; }
 .intro-copy { padding-bottom: .24rem; }
 .intro-copy p { max-width: 36ch; font-size: clamp(1.05rem, 2.2vw, 1.25rem); line-height: 1.65; color: var(--body); }
+.intro-copy p + p { margin-top: .65rem; }
+.intro-copy .topic-papers { font-size: .95rem; }
+.topic-papers a { white-space: nowrap; }
 .paper-link { color: var(--accent); text-underline-offset: .17em; }
 .media-heading { display: flex; justify-content: space-between; gap: .75rem 1rem; margin-bottom: .8rem; align-items: baseline; }
 .media-heading h2 { font-size: clamp(1.1rem, 2vw, 1.55rem); font-weight: 670; }
