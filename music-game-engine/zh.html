@@ -624,7 +624,7 @@ vec3 mgEnvironmentIrradiance(vec3 normal) {
 }</code></pre></figure></article></div>
       <section id="mobile-scattering-decision" class="author-note chapter-note" aria-labelledby="mobile-decision-heading">
         <h3 id="mobile-decision-heading">手机上的散射效果（Mobile scattering）</h3>
-        <p>给作者开放材质以后，我还得决定哪些效果能带到手机上。在 Galaxy S21 的对照测试里，强制开启完整的屏幕空间散射（screen-space scattering），每帧的 GPU 工作量升到了原来的 3.7 至 4.5 倍。我把完整散射留在桌面，手机保留薄表面受背面光照时透亮的效果。</p>
+        <p>我在 Galaxy S21 上用同帧画面对比了开启和关闭完整屏幕空间散射（screen-space scattering）的开销。开启后，Drop 2D 每帧的 GPU 工作量约为关闭时的 3.7 倍，Drop 3D 约为 4.5 倍。因此，我在手游的标准和高画质下都采用薄表面背光（thin-surface backlighting），让薄材质在逆光下透亮。</p>
       </section>
       <div class="profiles" id="quality-tiers"><div><h3>设备画质分档（quality tiers）</h3><p>Android 玩家可以在「设置 → 画质」手动选择标准或高画质。标准档保留主光，高画质允许歌曲使用额外灯光、阴影图和泛光。</p><p>实际启用的效果还受歌曲配置、设备能力和移动端的渲染预算限制。设备不支持颜色附件有序访问时，引擎会改走常规离屏路径。即使选了高画质，泛光所需的离屏资源不可用时也会跳过该效果。</p><p>泛光（bloom）先从 HDR 场景颜色提取亮部，逐层降采样再上采样，按总权重归一化后在色调映射前加回。</p></div>
         <table><caption class="sr-only">设备画质分档（quality tiers）</caption><thead><tr><th scope="col">空间渲染</th><th scope="col">桌面</th><th scope="col">S21 标准</th><th scope="col">S21 高</th></tr></thead><tbody><tr><th scope="row">舞台灯（stage lights）</th><td>方向光及最多 16 盏局部灯</td><td>仅主光</td><td>方向光及最多 8 盏局部灯</td></tr><tr><th scope="row">方向阴影（shadows）</th><td>2048² 阴影图</td><td>平面投影</td><td>1024² 阴影图</td></tr><tr><th scope="row">泛光（bloom）</th><td>按歌曲开启</td><td>关闭</td><td>按歌曲开启</td></tr><tr><th scope="row">玻璃折射（refraction）</th><td>全分辨率，24 步与 4 次细化</td><td>半透明</td><td>半分辨率，12 步与 2 次细化</td></tr><tr><th scope="row">次表面散射（scattering）</th><td>RGB 扩散与背光</td><td>背光</td><td>背光</td></tr><tr><th scope="row">发光代理灯（proxy lights）</th><td>最多 8 个</td><td>关闭</td><td>最多 4 个</td></tr></tbody></table>
