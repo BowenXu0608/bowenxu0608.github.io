@@ -15,9 +15,7 @@
     .author-note p { margin-top: .7em; }
     .origin-note { margin-top: 1.6rem; }
     .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
-    .authoring-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 3rem; margin-top: 1.75rem; }
     .chapter-note { margin-block: 1.75rem; }
-    @media (max-width: 760px) { .authoring-columns { grid-template-columns: 1fr; } }
   </style>
   <script defer src="showcase-language.js"></script>
   <script defer src="showcase-gallery.js?v=765e11db5085"></script>
@@ -51,20 +49,6 @@
             track.track.mode = track.default ? 'showing' : 'disabled';
           }
         </script>
-      </div>
-    </section>
-    <section id="authoring-decisions" class="chapter" aria-labelledby="authoring-heading">
-      <h2 id="authoring-heading">编谱工具的设计（Chart authoring）</h2>
-      <div class="authoring-columns">
-        <section class="author-note" aria-labelledby="selection-heading">
-          <h3 id="selection-heading">选曲页的编辑范围（Song selection）</h3>
-          <p>我参考了 RPG Maker 的做法，先给音游搭好从标题、选曲到游玩和结算的几个必要页面。选曲页原本也可以让作者自由设计，但光是安排歌曲列表、让难度按钮打开对应的谱面，就会把这一页做得很复杂。我最后固定了选歌和选难度的流程，把曲集、封面和界面主题留给作者调整。我希望他们打开编辑器后，能尽快开始琢磨一段歌该怎么打。</p>
-        </section>
-        <section class="author-note" aria-labelledby="rhythm-heading">
-          <h3 id="rhythm-heading">从拍点开始编谱（Beat markers）</h3>
-          <p>我希望会跟着音乐打拍子、还不熟乐理的人，也能给喜欢的歌做谱。我接入了 madmom 的音频分析模型，在波形上标出拍点，并估算曲速（BPM）。作者可以边听边放音符，也可以先自动放置，再删掉那些听得见、却不想让玩家每次都打的拍子。</p>
-          <p>用《Skate》测试时，我发现整首歌的小节首拍（downbeat）都标偏了。它明明是四拍子，问题出在从哪一拍开始数。旧版调用首拍模型失败，就从检测到的第一个拍点开始，每四拍取一次。修好调用后，我用同样四首歌复测。Easy 难度用上了模型识别出的小节起点，包括三拍子的《Whispering Eyes》。</p>
-        </section>
       </div>
     </section>
     <section id="architecture" class="chapter" aria-labelledby="systems-title">
@@ -385,7 +369,7 @@ inline float scanPageY(const ScanPageInfo&amp; p, double t) {
     u = u &lt; 0.0 ? 0.0 : (u &gt; 1.0 ? 1.0 : u);
     return p.goingUp ? (float)(1.0 - u) : (float)u;
 }</code></pre></figure></section></article>
-<article class="system" id="system-editor" aria-labelledby="title-editor"><h3 id="title-editor">编辑器与作者工具 <span class="term" lang="en">（Editor &amp; Authoring Tools）</span></h3><section class="system-topic" id="topic-tempo-snap" aria-labelledby="heading-tempo-snap"><h4 id="heading-tempo-snap">拍点标记与节拍吸附（beat markers and snapping）</h4><div class="topic-body"><div><p>手动放置或拖动音符时，可以在编辑器的 Snap 菜单里选择标记吸附、拍格吸附，或关闭吸附。</p><p>标记吸附以当前难度保存的拍点标记为目标。标记可以通过音乐分析生成，也可以手动添加。编辑器将音符时间对齐到吸附范围内最近的标记，附近没有标记时就按指针给出的时刻放置。自动放置也以这些标记为落点。</p><p>拍格吸附以 BPM 格线为目标。编辑器用当前速度段的起点、BPM 和细分数生成格线，将音符时间对齐到最近的一条。如果变速点落在按当前 BPM 算出的两个格点之间，下一段的起点也会参与距离比较。画格线和判断落点使用同一套规则，因此音符也能直接对齐到 BPM 切换的一刻。</p></div><div class="system-evidence"><table class="system-table"><caption>标记吸附示例（拍点在 2.000 s 和 2.080 s，吸附范围为 50 ms）</caption><thead><tr><th scope="col">指针时刻</th><th scope="col">音符时刻</th><th scope="col">落点依据</th></tr></thead><tbody><tr><th scope="row">2.045 s</th><td>2.080 s</td><td>距两个标记分别为 45 ms 和 35 ms，选较近的一处</td></tr><tr><th scope="row">2.150 s</th><td>2.150 s</td><td>距最近的标记 70 ms，超出范围，保留指针时刻</td></tr></tbody></table><p class="system-source"><span>实现</span> <code>SongEditorEdit.cpp</code> · <code>ChartEditOps.cpp</code></p></div></div><figure class="source-sample" id="source-tempo-snap"><figcaption><strong>变速边界两侧的最近节拍吸附</strong><span class="source-location" dir="ltr">engine/src/editor/chart/ChartEditOps.cpp · L460–482</span></figcaption><pre dir="ltr"><code>case SnapMode::Grid: {
+<article class="system" id="system-editor" aria-labelledby="title-editor"><h3 id="title-editor">编辑器与作者工具 <span class="term" lang="en">（Editor &amp; Authoring Tools）</span></h3><section class="author-note chapter-note" aria-labelledby="selection-heading"><h4 id="selection-heading">选曲页的编辑范围（Song selection）</h4><p>我参考了 RPG Maker 的做法，先给音游搭好从标题、选曲到游玩和结算的几个必要页面。选曲页原本也可以让作者自由设计，但光是安排歌曲列表、让难度按钮打开对应的谱面，就会把这一页做得很复杂。我最后固定了选歌和选难度的流程，把曲集、封面和界面主题留给作者调整。我希望他们打开编辑器后，能尽快开始琢磨一段歌该怎么打。</p></section><section class="system-topic" id="topic-tempo-snap" aria-labelledby="heading-tempo-snap"><h4 id="heading-tempo-snap">拍点标记与节拍吸附（beat markers and snapping）</h4><div class="topic-body"><div><p>手动放置或拖动音符时，可以在编辑器的 Snap 菜单里选择标记吸附、拍格吸附，或关闭吸附。</p><p>标记吸附以当前难度保存的拍点标记为目标。标记可以通过音乐分析生成，也可以手动添加。编辑器将音符时间对齐到吸附范围内最近的标记，附近没有标记时就按指针给出的时刻放置。自动放置也以这些标记为落点。</p><p>拍格吸附以 BPM 格线为目标。编辑器用当前速度段的起点、BPM 和细分数生成格线，将音符时间对齐到最近的一条。如果变速点落在按当前 BPM 算出的两个格点之间，下一段的起点也会参与距离比较。画格线和判断落点使用同一套规则，因此音符也能直接对齐到 BPM 切换的一刻。</p></div><div class="system-evidence"><table class="system-table"><caption>标记吸附示例（拍点在 2.000 s 和 2.080 s，吸附范围为 50 ms）</caption><thead><tr><th scope="col">指针时刻</th><th scope="col">音符时刻</th><th scope="col">落点依据</th></tr></thead><tbody><tr><th scope="row">2.045 s</th><td>2.080 s</td><td>距两个标记分别为 45 ms 和 35 ms，选较近的一处</td></tr><tr><th scope="row">2.150 s</th><td>2.150 s</td><td>距最近的标记 70 ms，超出范围，保留指针时刻</td></tr></tbody></table><p class="system-source"><span>实现</span> <code>SongEditorEdit.cpp</code> · <code>ChartEditOps.cpp</code></p></div></div><figure class="source-sample" id="source-tempo-snap"><figcaption><strong>变速边界两侧的最近节拍吸附</strong><span class="source-location" dir="ltr">engine/src/editor/chart/ChartEditOps.cpp · L460–482</span></figcaption><pre dir="ltr"><code>case SnapMode::Grid: {
     if (division &lt;= 0) return tf;
     size_t n = 0;
     const chartmut::BpmSection* s = sectionsData(sections, n);
@@ -673,7 +657,7 @@ int localLightLimit(const Stage&amp; s) {
         <p>我想在编谱时随手试一个想法，比如把一段副歌左右镜像，打一次，看看换手后顺不顺。内置助手（Copilot）可以按这句话调用编辑器的改谱工具。我还通过模型上下文协议（Model Context Protocol，MCP）开放了这些操作，让作者也能用自己习惯的 AI 来改谱。</p>
         <p>如果助手刚镜像了一段谱，我又手动挪动一颗音符，第一次撤销应该先把这颗音符移回去，第二次才撤回镜像。为了保留这个顺序，我让手动编辑、Copilot 和外部 AI 共用一份撤销历史。</p>
       </section>
-      <div class="ai-entries"><article id="ai-beat-tracking" class="ai-feature"><h3>音乐分析与自动放置（beat tracking）</h3><p>作者从波形上挑选建议，再生成可以逐个修改的音符。模型输出的时间点与后续的编谱规则分别处理。</p><div class="ai-figures"><figure><a class="full-frame" href="assets/markers.webp" aria-label="查看原图 · Easy 难度有 32 个标记和 32 个音符。竖向虚线是建议拍点，蓝色菱形是可以移动的音符。"><img src="assets/markers.webp" loading="lazy" width="810" height="344" decoding="async" alt=""></a><figcaption>Easy 难度有 32 个标记和 32 个音符。竖向虚线是建议拍点，蓝色菱形是可以移动的音符。</figcaption></figure><figure><a class="full-frame" href="assets/manual.webp" aria-label="查看原图 · 所选点击音符的检视器显示时间 4.500 秒、轨道 L3，作者可逐项修改。"><img src="assets/manual.webp" loading="lazy" width="498" height="450" decoding="async" alt=""></a><figcaption>所选点击音符的检视器显示时间 4.500 秒、轨道 L3，作者可逐项修改。</figcaption></figure></div><dl class="tech-points"><div><dt>模型输出</dt> <dd>madmom 的循环神经网络（RNN）提取节拍、每小节首拍和起音。分析程序把 50 ms 内的首拍与公共拍点对齐，再按强度与间距生成三种难度的标记。</dd></div><div><dt>音符放置规则</dt> <dd>在下落轨道里，强起音偏向滑击，较长而柔和的声音可形成长按。频谱质心参与选择起始轨道。作者在波形上试听和重排，复杂的跨轨路径仍可手工绘制。</dd></div></dl></article>
+      <div class="ai-entries"><article id="ai-beat-tracking" class="ai-feature"><h3>音乐分析与自动放置（beat tracking）</h3><p>作者从波形上挑选建议，再生成可以逐个修改的音符。模型输出的时间点与后续的编谱规则分别处理。</p><section class="author-note chapter-note" aria-labelledby="rhythm-heading"><h4 id="rhythm-heading">从拍点开始编谱（Beat markers）</h4><p>我希望会跟着音乐打拍子、还不熟乐理的人，也能给喜欢的歌做谱。我接入了 madmom 的音频分析模型，在波形上标出拍点，并估算曲速（BPM）。作者可以边听边放音符，也可以先自动放置，再删掉那些听得见、却不想让玩家每次都打的拍子。</p><p>用《Skate》测试时，我发现整首歌的小节首拍（downbeat）都标偏了。它明明是四拍子，问题出在从哪一拍开始数。旧版调用首拍模型失败，就从检测到的第一个拍点开始，每四拍取一次。修好调用后，我用同样四首歌复测。Easy 难度用上了模型识别出的小节起点，包括三拍子的《Whispering Eyes》。</p></section><div class="ai-figures"><figure><a class="full-frame" href="assets/markers.webp" aria-label="查看原图 · Easy 难度有 32 个标记和 32 个音符。竖向虚线是建议拍点，蓝色菱形是可以移动的音符。"><img src="assets/markers.webp" loading="lazy" width="810" height="344" decoding="async" alt=""></a><figcaption>Easy 难度有 32 个标记和 32 个音符。竖向虚线是建议拍点，蓝色菱形是可以移动的音符。</figcaption></figure><figure><a class="full-frame" href="assets/manual.webp" aria-label="查看原图 · 所选点击音符的检视器显示时间 4.500 秒、轨道 L3，作者可逐项修改。"><img src="assets/manual.webp" loading="lazy" width="498" height="450" decoding="async" alt=""></a><figcaption>所选点击音符的检视器显示时间 4.500 秒、轨道 L3，作者可逐项修改。</figcaption></figure></div><dl class="tech-points"><div><dt>模型输出</dt> <dd>madmom 的循环神经网络（RNN）提取节拍、每小节首拍和起音。分析程序把 50 ms 内的首拍与公共拍点对齐，再按强度与间距生成三种难度的标记。</dd></div><div><dt>音符放置规则</dt> <dd>在下落轨道里，强起音偏向滑击，较长而柔和的声音可形成长按。频谱质心参与选择起始轨道。作者在波形上试听和重排，复杂的跨轨路径仍可手工绘制。</dd></div></dl></article>
 <article id="ai-copilot"><h3>编辑器助手（Editor Copilot）</h3><p>可以向 Copilot 查询编辑器的用法，也可以用自然语言让它操作项目。比如输入「把第 12 到 16 秒的点击音符改成滑击」，它可以修改谱面并在时间轴上定位到对应区段。</p><dl class="tech-points"><div><dt>音乐分析与自动编谱</dt> <dd>分析歌曲的拍点，编辑 BPM 和节拍标记，为指定难度生成音符初稿，也可以参考另一份谱面调整编排风格。</dd></div><div><dt>批量改谱与检查</dt> <dd>批量增删、复制、镜像或移动音符，把音符对齐到拍点。也能修改长按路径、三维弧线、圆盘动画和扫描线页速，找出过密段落、同轨连打和偏离拍点的音符。</dd></div><div><dt>歌曲与项目编辑</dt> <dd>调整歌曲偏移、相机、音效、材质和粒子特效。也能创建或打开项目、导入谱面与资源，编辑选曲列表、启动页和玩家设置。</dd></div><div><dt>试玩、打包与撤销</dt> <dd>可以启动 Windows 试玩，经确认后在后台构建 Android 安装包。一轮谱面改动可以一起撤销或重做。</dd></div><div><dt>外部助手接入（MCP）</dt> <dd>启用模型上下文协议（MCP）后，Claude Code 等外部助手可以连接正在运行的本机编辑器，读取或修改谱面、管理资源和启动试玩。需要确认的操作会在编辑器里提示，外部改动可以按批撤销。</dd></div></dl></article>
 <article id="ai-shader-tools"><h3>着色器生成与风格迁移（shader generation &amp; style transfer）</h3><dl class="tech-points"><div><dt>用文字生成材质效果</dt> <dd>在材质编辑器里描述想要的画面，例如「让音符表面的青色条纹缓慢变亮再变暗」。AI 会生成着色器，作者可以先预览效果，再把材质用到谱面的音符上。</dd></div><div><dt>谱面风格迁移</dt> <dd>算法统计参考谱的音符类型、各轨出现频率与换轨分布，保留目标音符的时间，调整可处理音符的类型或轨道。语言模型可以另写一份改动摘要。</dd></div></dl></article></div>
     </section>
