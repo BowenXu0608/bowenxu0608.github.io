@@ -76,3 +76,19 @@ document.querySelectorAll('#interface-gallery, [data-gallery-selection]').forEac
   show(Math.max(0, slides.findIndex(slide => slide.dataset.screen === requested)), false);
   controls.hidden = false;
 });
+
+// Carry expanded excerpts across the language switch alongside gallery selections.
+const sourceSamples = document.querySelectorAll('details.source-sample');
+const sourceIds = new URL(location.href).searchParams.get('code')?.split(',') || [];
+const languageLink = document.querySelector('.languages a:not([aria-current])');
+function syncCodeSelection() {
+  const destination = new URL(languageLink.href);
+  const open = [...sourceSamples].filter(sample => sample.open).map(sample => sample.id);
+  if (open.length) destination.searchParams.set('code', open.join(','));
+  else destination.searchParams.delete('code');
+  languageLink.href = destination.href;
+}
+for (const sample of sourceSamples) {
+  sample.open = sourceIds.includes(sample.id);
+  sample.addEventListener('toggle', syncCodeSelection);
+}
