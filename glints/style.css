@@ -31,6 +31,23 @@ a:focus-visible, button:focus-visible, pre:focus-visible, video:focus-visible {
 .intro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.5rem, 6vw, 5rem); align-items: end; }
 h1 { font-size: clamp(2.35rem, 6.4vw, 4.25rem); font-weight: 750; line-height: 1.18; letter-spacing: -.04em; }
 h1 em { color: var(--accent); font-style: normal; }
+.source-download {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  margin-top: 1rem;
+  padding: .45rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: .95rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.source-download:hover { border-color: var(--accent); background: var(--panel); }
 .intro-copy { padding-bottom: .24rem; }
 .intro-copy p { max-width: 36ch; font-size: clamp(1.05rem, 2.2vw, 1.25rem); line-height: 1.65; color: var(--body); }
 .intro-copy p + p { margin-top: .65rem; }

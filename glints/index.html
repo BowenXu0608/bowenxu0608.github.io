@@ -8,7 +8,7 @@
   <title>Glints on Scratched Metal</title>
   <link rel="alternate" hreflang="zh-CN" href="zh.html">
   <link rel="alternate" hreflang="en" href="./">
-  <link rel="stylesheet" href="style.css?v=full-equations-3">
+  <link rel="stylesheet" href="style.css?v=source-zip">
   <link rel="stylesheet" href="/assets/project-return.css?v=2">
   <script src="compare.js?v=bilingual" defer></script>
 </head>
@@ -26,7 +26,10 @@
     <section class="intro" aria-labelledby="title">
       <p class="eyebrow">Games101 Final Project</p>
       <div class="intro-grid">
-        <h1 id="title">Glints on<br><em>Scratched Metal</em></h1>
+        <div class="intro-heading">
+          <h1 id="title">Glints on<br><em>Scratched Metal</em></h1>
+          <a class="source-download" href="https://github.com/BowenXu0608/glints-rendering/archive/559d5801a4508273618657d772e65f1ccaa61756.zip"><span aria-hidden="true">↓</span> Download source code (.zip)</a>
+        </div>
         <div class="intro-copy">
           <p>I completed “Rendering Glints on Complex Surfaces” (§2.2.5), one of the GAMES101 final project options. I implemented Yan et al.’s 2016 method in C++ to estimate the distribution of surface normals within a pixel’s footprint (P-NDF) from a high-resolution normal map.</p>
           <p>I swept a small square light across a scratched metal plate and rendered the same scene with P-NDF, point-sampled normals, and a smooth Beckmann model.</p>
