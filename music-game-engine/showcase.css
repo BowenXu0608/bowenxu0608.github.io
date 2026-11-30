@@ -84,7 +84,7 @@ h1 { font-size: clamp(46px, 6.2vw, 86px); line-height: 1.04; letter-spacing: -.0
 .gallery-image img { width: 100%; height: 100%; min-height: 0; object-fit: contain; user-select: none; }
 .full-frame { display: block; cursor: zoom-in; }
 .hero-media video { width: 100%; height: auto; aspect-ratio: 16 / 9; background: #111823; object-fit: contain; }
-.hero-media video, .modes img, .render-study img, .scan-pair img { border: 1px solid #25342e; border-radius: 4px; }
+.hero-media video, .modes img, .system-topic-preview img, .render-study img, .scan-pair img { border: 1px solid #25342e; border-radius: 4px; }
 figcaption { color: var(--muted); font-size: 14px; line-height: 1.5; }
 figcaption strong, figcaption span { display: block; }
 figcaption strong { color: var(--ink); font-size: 16px; }
@@ -123,6 +123,8 @@ h3 { font-size: clamp(19px, 1.55vw, 23px); line-height: 1.34; letter-spacing: -.
 .system-topics dt { font-weight: 700; line-height: 1.4; }
 .system-topics a, .detail-back { text-underline-offset: .2em; }
 .system-topics dd { margin: 5px 0 0; color: var(--body); }
+#system-modes .system-topics > div { display: flex; flex-direction: column; }
+.system-topics .system-topic-preview { margin-top: auto; padding-top: 12px; }
 .detail-back { margin-inline-end: auto; padding-block: 10px; font-size: 14px; font-weight: 700; }
 .detail-page { padding-block: clamp(30px, 4.6vw, 64px); }
 .detail-page h1 { font-size: clamp(32px, 5vw, 62px); line-height: 1.15; letter-spacing: -.045em; overflow-wrap: anywhere; }
@@ -163,8 +165,8 @@ h3 { font-size: clamp(19px, 1.55vw, 23px); line-height: 1.34; letter-spacing: -.
 .tech-points dt { color: var(--ink); font-weight: 700; }
 .tech-points dd { margin: 2px 0 0; }
 .modes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 15px; margin-top: 16px; }
-.modes img, .render-study img, .scan-pair img { width: 100%; height: auto; }
-.modes img { aspect-ratio: 16 / 9; object-fit: contain; background: #13191c; }
+.modes img, .system-topic-preview img, .render-study img, .scan-pair img { width: 100%; height: auto; }
+.modes img, .system-topic-preview img { aspect-ratio: 16 / 9; object-fit: contain; background: #13191c; }
 .modes figcaption, .scan-pair figcaption { margin-top: 8px; }
 .modes figcaption span { margin-top: 3px; }
 .profiles { display: grid; grid-template-columns: minmax(0,.95fr) minmax(0,1.3fr); gap: clamp(25px, 4vw, 65px); align-items: center; }
