@@ -3,6 +3,30 @@
   const zh = document.documentElement.lang.startsWith("zh");
   const query = (selector, root = document) => root.querySelector(selector);
   const list = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const chapterLinks = list("[data-technical-fragments]");
+  const followMovedSection = () => {
+    const fragment = location.hash.slice(1);
+    if (!fragment || document.getElementById(fragment)) return false;
+    const chapter = chapterLinks.find(link => link.dataset.technicalFragments.split(" ").includes(fragment));
+    if (!chapter) return false;
+    const destination = new URL(chapter.href);
+    destination.hash = location.hash;
+    location.replace(destination);
+    return true;
+  };
+  if (chapterLinks.length && followMovedSection()) return;
+  if (chapterLinks.length) window.addEventListener("hashchange", followMovedSection);
+
+  function revealLinkedChallenge() {
+    const target = document.getElementById(location.hash.slice(1));
+    const disclosure = target?.closest(".challenge-disclosure:not([open])");
+    if (!disclosure) return;
+    disclosure.open = true;
+    target.scrollIntoView();
+  }
+  revealLinkedChallenge();
+  window.addEventListener("hashchange", revealLinkedChallenge);
+
   const film = query("#film-dialog");
   const reel = film?.querySelector("video");
   const connection = typeof navigator === "undefined" ? null : navigator.connection;

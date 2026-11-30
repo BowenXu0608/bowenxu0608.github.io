@@ -385,3 +385,54 @@ html:has(#film-dialog[open]) { overflow: hidden; }
   color: white;
   background: rgb(0 0 0 / 72%);
 }
+
+/* The portfolio overview links to the five technical chapters. */
+.technical-overview { max-width: calc(1100px + 2 * var(--gutter)); padding-block: clamp(38px,5.4vw,76px); }
+.technical-card-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(14px,2vw,26px); margin-top: clamp(18px,2.7vw,36px); }
+.technical-card-grid-pair { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; margin-top: 18px; }
+.technical-card { display: block; min-width: 0; overflow: hidden; border: 1px solid var(--line); background: #edf0e9; }
+.technical-card-grid-pair .technical-card { display: flex; flex-direction: column; }
+.technical-card-grid-pair .technical-card-copy { order: -1; }
+.technical-card > img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #213937; }
+.technical-card[href^="world/"] > img { object-fit: contain; }
+.technical-card-copy { padding: clamp(14px,1.6vw,22px); }
+.technical-card h3 { font: 550 clamp(23px,2.15vw,32px)/1.12 var(--serif); }
+.technical-card p { margin-top: 8px; color: #344c4a; font-size: 16px; line-height: 1.55; }
+.technical-card:hover h3, .technical-card:focus-visible h3 { text-decoration: underline; text-underline-offset: .18em; }
+.technical-optimization { margin-top: clamp(28px,4vw,48px); }
+.technical-optimization > h2 { font: 500 clamp(29px,3.4vw,44px)/1.13 var(--serif); }
+:lang(zh-CN) .technical-card h3, :lang(zh-CN) .technical-optimization > h2 { line-height: 1.26; }
+:lang(zh-CN) .technical-card p { line-height: 1.72; }
+
+.technical-overview .challenges-section { margin-top: clamp(32px,4.8vw,60px); padding: 0; border-top: 2px solid var(--ink); }
+.challenge-disclosure > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; padding-block: clamp(16px,2.5vw,30px); }
+.challenge-disclosure > summary::-webkit-details-marker { display: none; }
+.challenge-disclosure > summary h2 { font: 500 clamp(29px,3.4vw,44px)/1.16 var(--serif); }
+.challenge-toggle { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border: 1px solid #839b92; border-radius: 50%; }
+.challenge-toggle::before { content: "+"; font-size: 24px; line-height: 1; }
+.challenge-disclosure[open] > summary .challenge-toggle::before { content: "−"; }
+.challenge-disclosure > summary:hover .challenge-toggle { color: white; background: #284d48; }
+.challenge-disclosure .chapter-story:first-of-type { margin-top: 0; }
+
+.technical-detail { padding-top: clamp(26px,4vw,54px); }
+.technical-return { display: inline-block; font-weight: 600; color: #2c5754; text-decoration: underline; text-underline-offset: .2em; }
+.technical-detail .discipline-section { padding-top: 22px; }
+.technical-detail .optimization-report { margin-top: 22px; }
+.technical-detail .optimization-report header { padding-top: 0; border-top: 0; }
+.technical-detail h1 { color: var(--ink); font: 500 clamp(36px,5.2vw,70px)/1.05 var(--serif); letter-spacing: -.035em; }
+.technical-detail .optimization-report header p { margin-top: 16px; max-width: 72ch; color: #344c4a; font-size: clamp(18px,1.45vw,22px); line-height: 1.6; }
+.technical-detail :is(.chapter-method, .measurement) > h2 { margin: 0; font: 550 clamp(23px,2.5vw,35px)/1.2 var(--serif); letter-spacing: -.02em; text-wrap: pretty; }
+.technical-detail .graphics-setting-group h3 { margin: 0 0 8px; color: #294c47; font: 600 clamp(19px,1.6vw,24px)/1.3 var(--serif); }
+.technical-detail .graphics-settings-pager[data-paged] .graphics-setting-group h3 { display: flex; align-items: center; min-height: 44px; padding-inline-end: 170px; }
+.technical-detail .method-optimization h3 { margin: 0; font: 600 clamp(20px,1.64vw,25px)/1.28 var(--serif); text-wrap: pretty; }
+:lang(zh-CN) .technical-detail :is(h1,h2,h3) { letter-spacing: 0; line-height: 1.26; }
+
+@media (max-width: 760px) {
+  .technical-card-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 660px) {
+  .technical-detail .graphics-settings-pager[data-paged] .graphics-setting-group h3 { padding-inline-end: 146px; }
+}
+@media (max-width: 540px) {
+  .technical-card-grid { grid-template-columns: minmax(0,1fr); }
+}
