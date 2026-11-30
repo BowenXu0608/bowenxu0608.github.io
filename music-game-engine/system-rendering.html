@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="我选 Vulkan，因为之前学过这个图形 API，也因为它适合在 Android 手机上使用。Android 的开放性让我在真机上开发和测试时更灵活。Windows 编辑器和 Android 玩家端共用 Vulkan 渲染器，用同一套材质绘制游戏画面。">
+  <meta name="description" content="我选 Vulkan，因为之前学过这个图形 API，也因为它适合在 Android 手机上使用。Vulkan 同时支持 Windows 和 Android，所以我能让编辑器和玩家端共用一个渲染器。在 Windows 编辑器里调好的材质，到了手机上也能用来绘制游戏画面。Android 的开放性也让我在真机上开发和测试时更灵活。">
   <title>渲染与材质 · Music Game Engine</title>
   <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="zh-CN" href="system-rendering.html">
@@ -49,7 +49,7 @@
   <main id="main" class="shell">
     <article class="detail-page system-detail" id="system-rendering" aria-labelledby="title-rendering">
       <h1 id="title-rendering">渲染与材质 <span class="term" lang="en">（Rendering &amp; Materials）</span></h1>
-      <p class="system-lead">我选 Vulkan，因为之前学过这个图形 API，也因为它适合在 Android 手机上使用。Android 的开放性让我在真机上开发和测试时更灵活。Windows 编辑器和 Android 玩家端共用 Vulkan 渲染器，用同一套材质绘制游戏画面。</p>
+      <p class="system-lead">我选 Vulkan，因为之前学过这个图形 API，也因为它适合在 Android 手机上使用。Vulkan 同时支持 Windows 和 Android，所以我能让编辑器和玩家端共用一个渲染器。在 Windows 编辑器里调好的材质，到了手机上也能用来绘制游戏画面。Android 的开放性也让我在真机上开发和测试时更灵活。</p>
 <section class="system-topic" id="topic-buffer-layout" aria-labelledby="heading-buffer-layout"><h2 id="heading-buffer-layout">常量缓冲布局与在途帧（uniform buffers and frames in flight）</h2><div class="topic-body"><div><p>CPU 把矩阵、视口和歌曲时间写入同一块常量缓冲。着色器按固定字节偏移读取。两个在途帧槽各自保留仍在使用的资源，CPU 等待对应 Vulkan 围栏后才回收已移除网格的缓冲。连续两次绘制还要把各自的常量记录起点对齐到设备要求。</p><p class="system-proof">表中列出部分实际接口布局。编译期断言逐一核对关键字段的字节偏移，确保它们与接口约定一致。</p></div><div class="system-evidence"><pre><code>stride = ceil(sizeof(pass) / alignment) × alignment</code></pre><table class="system-table"><caption>CPU 与着色器的数据布局（ABI）</caption><thead><tr><th scope="col">记录</th><th scope="col">大小</th><th scope="col">字段与字节偏移</th></tr></thead><tbody><tr><th scope="row">PassUniforms</th><td>352 B</td><td>四个矩阵始于 0 / 64 / 128 / 192，视口始于 288</td></tr><tr><th scope="row">ObjectRecord</th><td>256 B</td><td>模型矩阵在 0，法线矩阵在 64，逻辑锚点在 224</td></tr><tr><th scope="row">SurfaceVertex</th><td>80 B</td><td>切线在 24，普通 UV 在 40，沿路径 UV 在 48</td></tr><tr><th scope="row">CartoonVertex</th><td>48 B</td><td>二维位置在 0，颜色在 16，屏幕参考路径在 32</td></tr></tbody></table><p class="system-source"><span>实现与回归</span> <code>SurfaceAbi.h</code> · <code>SurfaceRenderer.cpp</code> · <code>program_layout_test.cpp</code></p></div></div><details class="source-sample" id="source-buffer-layout"><summary><span><strong>按对齐步长写入每个渲染通道的常量</strong><span class="source-location" dir="ltr">engine/src/renderer/surface/ProgramLayout.cpp · L424–434</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>bool ProgramLayout::addPass(int frame, const PassUniforms&amp; pass, uint32_t&amp; dynamicOffset) {
     Frame&amp; f = m_frames.at(frame);
     if (f.passCount &gt;= kMaxPassesPerFrame) {
