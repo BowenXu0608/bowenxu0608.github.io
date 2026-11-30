@@ -3,14 +3,14 @@
   const zh = document.documentElement.lang.startsWith("zh");
   const query = (selector, root = document) => root.querySelector(selector);
   const list = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-  const film = query("#film-dialog");
+  const film = query("#inline-film");
   const reel = film?.querySelector("video");
   const connection = typeof navigator === "undefined" ? null : navigator.connection;
   const saveData = connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || "");
   const warmedImages = new Set();
   const pendingImages = new Set();
   function warmImage(img, expandedSizes) {
-    if (saveData || typeof Image === "undefined" || film?.open) return;
+    if (saveData || typeof Image === "undefined" || (reel && !reel.paused)) return;
     const source = img?.src;
     if (!source) return;
     const sizes = expandedSizes || img.sizes || "100vw";
@@ -74,28 +74,27 @@
     }
   }
   let filmStart = 0;
-  let adaptive = null, streamReady = false, streamPaused = false, usingFallback = false;
+  let adaptive = null, streamReady = false, usingFallback = false;
   function fallbackFilm() {
     if (usingFallback || !reel.dataset.fallback) return;
     usingFallback = true;
-    const time = reel.currentTime || filmStart;
+    const time = reel.readyState >= 1 ? reel.currentTime : filmStart;
+    const resume = !reel.paused;
     if (adaptive) { adaptive.destroy(); adaptive = null; }
     reel.dataset.transport = "mp4-fallback";
     reel.src = reel.dataset.fallback;
     reel.preload = "auto";
     reel.addEventListener("loadedmetadata", () => {
       reel.currentTime = time;
-      if (film.open) reel.play()?.catch(() => {});
+      if (resume) reel.play()?.catch(() => {});
     }, {once:true});
     reel.load();
   }
-  function prepareFilm(startTime = null) {
+  function prepareFilm() {
+    if (streamReady) return;
+    if (reel.readyState >= 1) return;
     if (!reel.dataset.stream || location.protocol === "file:") {
       reel.preload = "auto";
-      return;
-    }
-    if (streamReady) {
-      if (adaptive && streamPaused && startTime != null) { adaptive.startLoad(startTime); streamPaused = false; }
       return;
     }
     streamReady = true;
@@ -129,7 +128,7 @@
   };
   function playAt(time) {
     filmStart = time;
-    prepareFilm(time);
+    prepareFilm();
     reel.preload = "auto";
     if (reel.readyState >= 1) reel.currentTime = time;
     else {
@@ -137,7 +136,7 @@
         reel.dataset.waiting = "true";
         reel.addEventListener("loadedmetadata", () => {
           delete reel.dataset.waiting;
-          if (film.open) reel.currentTime = filmStart;
+          reel.currentTime = filmStart;
         }, {once: true});
       }
     }
@@ -145,20 +144,26 @@
     const result = reel.play();
     if (result) result.catch(() => {});
   }
-  if (film && typeof film.showModal === "function") {
+  if (reel && !saveData && typeof IntersectionObserver === "function") {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      if (reel.paused && reel.readyState === 0) prepareFilm();
+    }, {threshold: 0.15});
+    observer.observe(reel);
+  }
+  if (reel) {
     list("[data-film]").forEach(link => {
       const prepare = () => { if (!saveData) prepareFilm(); };
       link.addEventListener("pointerenter", prepare);
       link.addEventListener("focus", prepare);
       link.addEventListener("touchstart", prepare, {passive:true});
       link.addEventListener("click", event => {
-        event.preventDefault(); open(film); playAt(Number(link.dataset.start) || 0);
+        event.preventDefault();
+        film.scrollIntoView({block: "start"});
+        reel.focus({preventScroll: true});
+        playAt(Number(link.dataset.start) || 0);
       });
-    });
-    film.addEventListener("close", () => {
-      if (film.open) return;
-      reel.pause();
-      if (adaptive) { adaptive.stopLoad(); streamPaused = true; }
     });
   }
 
