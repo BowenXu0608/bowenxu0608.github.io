@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="我玩过的音游，基本规则大体相通，都是在对应的节拍做出音符要求的动作。我把判定窗口留给作者按歌曲调整，让他们决定打早或打晚多少算哪一档。自己玩的时候，我很在意每颗音符打得怎么样，所以每次判定都要及时、准确地反馈出来。打完一首歌，分数记录这一局的表现，全连和 All Perfect 这类成就则记下玩家达成的目标。">
+  <meta name="description" content="我玩过的音游，基本规则大体相通，都是在对应的节拍做出音符要求的动作。我把判定窗口留给作者按歌曲调整，让他们决定打早或打晚多少算哪一档。自己玩的时候，我很在意每颗音符打得怎么样，所以每次判定都要及时、准确地反馈出来。打完一首歌，看到分数比上次高了，或是终于拿到全连、All Perfect，那种成就感会让我想再打一局。">
   <title>玩法、判定与反馈 · Music Game Engine</title>
   <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="zh-CN" href="system-gameplay.html">
@@ -49,7 +49,7 @@
   <main id="main" class="shell">
     <article class="detail-page system-detail" id="system-gameplay" aria-labelledby="title-gameplay">
       <h1 id="title-gameplay">玩法、判定与反馈 <span class="term" lang="en">（Gameplay &amp; Feedback）</span></h1>
-      <p class="system-lead">我玩过的音游，基本规则大体相通，都是在对应的节拍做出音符要求的动作。我把判定窗口留给作者按歌曲调整，让他们决定打早或打晚多少算哪一档。自己玩的时候，我很在意每颗音符打得怎么样，所以每次判定都要及时、准确地反馈出来。打完一首歌，分数记录这一局的表现，全连和 All Perfect 这类成就则记下玩家达成的目标。</p>
+      <p class="system-lead">我玩过的音游，基本规则大体相通，都是在对应的节拍做出音符要求的动作。我把判定窗口留给作者按歌曲调整，让他们决定打早或打晚多少算哪一档。自己玩的时候，我很在意每颗音符打得怎么样，所以每次判定都要及时、准确地反馈出来。打完一首歌，看到分数比上次高了，或是终于拿到全连、All Perfect，那种成就感会让我想再打一局。</p>
 <section class="system-topic" id="topic-hit-windows" aria-labelledby="heading-hit-windows"><h2 id="heading-hit-windows">候选音符与判定窗口（hit detection and timing windows）</h2><div class="topic-body"><div><p>音符按目标时刻从早到晚排列。在二维下落模式中，手指按下时，引擎用按下时刻和触点所在的轨道查找音符。它先比较按下时刻与音符的目标时刻，只有时间误差在最宽的判定窗口内，才进一步检查轨道。第一颗同时满足时间和轨道条件的音符被判为命中，等级由按早或按晚的幅度决定。</p><p>漏击检查也利用了时间顺序。每帧从列表开头检查已经超过最晚击打时刻、仍未命中的音符。扫到第一颗尚未超时的音符就可以停下，因为后面的音符到期更晚或同时到期。</p><p>对于滑动音符，引擎在收到滑动输入时，用手指最初按下的轨道和这次滑动输入的时刻查找目标。向任意方向滑动都可以命中，判定等级取决于滑动时刻与目标时刻的差值。</p><p class="system-proof">表中的误差取绝对值，提前和延后都用相同的门槛。歌曲可以自定义判定窗口和分值。</p></div><div class="system-evidence"><table class="system-table"><caption>默认点击判定窗口与得分</caption><thead><tr><th scope="col">判定</th><th scope="col">误差区间</th><th scope="col">分值</th><th scope="col">连击</th></tr></thead><tbody><tr><th scope="row">Perfect</th><td>0–20 ms</td><td>1,000</td><td>+1</td></tr><tr><th scope="row">Good</th><td>&gt;20–60 ms</td><td>500</td><td>+1</td></tr><tr><th scope="row">Bad</th><td>&gt;60–100 ms</td><td>100</td><td>归零</td></tr><tr><th scope="row">Miss</th><td>&gt;100 ms</td><td>0</td><td>归零</td></tr></tbody></table><p class="system-source"><span>实现与回归</span> <code>HitDetector.cpp</code> · <code>JudgmentSystem.h</code> · <code>JudgmentSetup.h</code></p></div></div><details class="source-sample" id="source-hit-windows"><summary><span><strong>在判定时间窗内选择并消耗一个音符</strong><span class="source-location" dir="ltr">engine/src/gameplay/HitDetector.cpp · L278–298</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>std::optional&lt;HitResult&gt; HitDetector::consumeBest(double songTime, float window,
                                                    const NoteScoreFn&amp; score) {
     const double adj = songTime - static_cast&lt;double&gt;(m_audioOffset);
