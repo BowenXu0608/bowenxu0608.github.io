@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="{9F6CBB85-19DE-4304-9C62-483E6209B333}"
+           Name="BMP to JPEG Compressor" Language="1033" Version="1.0.0"
+           Manufacturer="BowenXu0608" UpgradeCode="{31A43D88-BE47-4AD7-BD72-E675A98E9984}">
+    <Package InstallerVersion="500" Platform="x64" Compressed="yes" InstallScope="perUser" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of BMP to JPEG Compressor is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="ExistingInstallFolder" Root="HKCU" Key="Software\BowenXu0608\JPEGCompressor"
+                      Name="InstallPath" Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <UIRef Id="WixUI_InstallDir" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="PublisherFolder" Name="BowenXu0608">
+          <Directory Id="INSTALLFOLDER" Name="JPEG Compressor">
+            <Component Id="DesktopApp" Guid="{C3335DDC-130E-491A-878C-1D4E80F19DFC}" Win64="yes">
+              <File Id="AppExe" Source="$(var.Payload)\JPEGCompressor.exe" />
+              <File Id="EncoderExe" Source="$(var.Payload)\JpegEncoder.exe" />
+              <File Id="EncoderLicense" Source="$(var.Payload)\LICENSE.txt" />
+              <Shortcut Id="CompressorShortcut" Directory="CompressorMenuFolder" Name="BMP to JPEG Compressor"
+                        Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" />
+              <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+              <RemoveFolder Id="RemovePublisherFolder" Directory="PublisherFolder" On="uninstall" />
+              <RemoveFolder Id="RemoveCompressorMenuFolder" Directory="CompressorMenuFolder" On="uninstall" />
+              <RegistryValue Root="HKCU" Key="Software\BowenXu0608\JPEGCompressor"
+                             Name="InstallPath" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="CompressorMenuFolder" Name="BMP to JPEG Compressor" />
+      </Directory>
+    </Directory>
+
+    <Feature Id="Compressor" Title="BMP to JPEG Compressor" Level="1">
+      <ComponentRef Id="DesktopApp" />
+    </Feature>
+  </Product>
+</Wix>

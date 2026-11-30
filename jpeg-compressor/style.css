@@ -98,11 +98,37 @@ h1 {
   max-width: 58ch;
 }
 
-.source {
-  display: inline-block;
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem 1rem;
   margin-top: 1rem;
+}
+
+.installer-download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: .4rem .85rem;
+  border-radius: 4px;
+  background: var(--teal);
+  color: var(--surface);
+  text-decoration: none;
+  font-weight: 650;
+}
+
+.installer-download:hover { background: #074d41; }
+
+.source {
   font-size: .9375rem;
   font-weight: 650;
+}
+
+.intro .installer-platform {
+  margin-top: .65rem;
+  color: var(--muted);
+  font-size: .9375rem;
 }
 
 main section {
