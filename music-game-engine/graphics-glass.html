@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在 Android 的 Drop 3D 中，轨道纹理可以透过玻璃音符看到。">
+  <title>屏幕空间折射（screen-space refraction） · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="graphics-glass.html">
+  <link rel="alternate" hreflang="en" href="graphics-glass-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+  <script defer src="showcase-gallery.js?v=2ab5dbcef0e6"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="zh.html#glass">返回图形学实现</a>
+    <nav class="languages" aria-label="页面语言"><a lang="zh-CN" hreflang="zh-CN" href="graphics-glass.html" aria-current="page">中文</a><a lang="en" hreflang="en" href="graphics-glass-en.html">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+<div class="detail-page"><article class="render-study" id="glass"><h1>屏幕空间折射（screen-space refraction）</h1><div class="render-study-layout"><div class="render-study-media"><figure><a class="full-frame" href="assets/glass-after.webp" aria-label="查看原图 · Drop 3D · 透过玻璃音符看到的轨道纹理"><img src="assets/preview/glass-after-448.webp" srcset="assets/preview/glass-after-448.webp 448w, assets/preview/glass-after-768.webp 768w, assets/preview/glass-after-1152.webp 1152w" sizes="auto, (max-width: 850px) 100vw, 580px" loading="lazy" width="1280" height="720" decoding="async" alt=""></a><figcaption>Drop 3D · 透过玻璃音符看到的轨道纹理</figcaption></figure><div class="glass-pair"><figure><a class="full-frame" href="assets/glass-note-before.webp" aria-label="查看原图 · 不透明音符挡住了下方的棋盘格。"><img src="assets/preview/glass-note-before-428.webp" loading="lazy" width="428" height="136" decoding="async" alt=""></a><figcaption>不透明音符挡住了下方的棋盘格。</figcaption></figure><figure><a class="full-frame" href="assets/glass-note-after.webp" aria-label="查看原图 · 透过玻璃音符，可以看到发生偏移的棋盘格。"><img src="assets/preview/glass-note-after-428.webp" loading="lazy" width="428" height="136" decoding="async" alt=""></a><figcaption>透过玻璃音符，可以看到发生偏移的棋盘格。</figcaption></figure></div></div><div class="render-study-copy"><p>在 Android 的 Drop 3D 中，轨道纹理可以透过玻璃音符看到。</p><dl class="tech-points"><div><dt>标准档 · 半透明混合</dt> <dd>引擎根据材质的透射权重调整玻璃音符的不透明度，再把音符颜色与同一像素上已经画好的背景颜色混合。透射权重越高，底下的轨道纹理越清晰，格线仍沿原来的位置延伸。</dd></div><div><dt>高画质档 · 屏幕空间折射</dt> <dd>引擎先绘制不透明和镂空表面，把相机可见的颜色和线性深度存成快照。快照宽、高各减半，像素数约为原画面的四分之一，减少显存占用和每帧写入量。每个 2 × 2 像素块保存平均颜色和最远的有效深度。这样，玻璃贴着轨道时，着色器更少把轨道误判为挡在光线出射点之前的表面。</dd><dd>绘制玻璃音符时，着色器根据视线、表面法线和折射率计算折射方向，再沿光线逐步取样。每一步都把采样点投影到屏幕上，与快照中同一位置的深度比较。找到光线穿过场景表面的区间后，用二分法缩小范围，再从交点对应的颜色像素取样，所以透过玻璃看到的格线会发生偏移。</dd><dd>玻璃越粗糙，取样的颜色层级越模糊。光线超出屏幕或快照不可用时，着色器改采环境贴图。</dd></div></dl></div></div><div class="study-comparison"><section id="glass-comparison" aria-labelledby="glass-comparison-title" data-gallery-selection="glass-shot"><div class="gallery-heading"><h2 id="glass-comparison-title">Galaxy S21 实机对照</h2><div class="gallery-controls" hidden><button type="button" data-step="-1" aria-label="上一张截图" aria-controls="glass-comparison-track"><i aria-hidden="true"></i></button><span class="gallery-count">1 / 3</span><button type="button" data-step="1" aria-label="下一张截图" aria-controls="glass-comparison-track"><i aria-hidden="true"></i></button></div></div><div id="glass-comparison-track"><figure class="gallery-slide" data-screen="comparison-glass-off"><a class="gallery-image full-frame" href="assets/comparison-glass-off.webp" draggable="false" aria-label="查看原图 · 未使用"><img src="assets/preview/comparison-glass-off-448.webp" srcset="assets/preview/comparison-glass-off-448.webp 448w, assets/preview/comparison-glass-off-768.webp 768w, assets/preview/comparison-glass-off-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="不透明音符盖住棋盘格"></a><figcaption><strong>未使用</strong><span>不透明音符盖住棋盘格</span></figcaption></figure><figure class="gallery-slide" data-screen="comparison-glass-standard" hidden><a class="gallery-image full-frame" href="assets/comparison-glass-standard.webp" draggable="false" aria-label="查看原图 · 标准档"><template><img src="assets/preview/comparison-glass-standard-448.webp" srcset="assets/preview/comparison-glass-standard-448.webp 448w, assets/preview/comparison-glass-standard-768.webp 768w, assets/preview/comparison-glass-standard-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="棋盘格透过音符，位置保持一致"></template></a><figcaption><strong>标准档</strong><span>棋盘格透过音符，位置保持一致</span></figcaption></figure><figure class="gallery-slide" data-screen="comparison-glass-high" hidden><a class="gallery-image full-frame" href="assets/comparison-glass-high.webp" draggable="false" aria-label="查看原图 · 高画质档"><template><img src="assets/preview/comparison-glass-high-448.webp" srcset="assets/preview/comparison-glass-high-448.webp 448w, assets/preview/comparison-glass-high-768.webp 768w, assets/preview/comparison-glass-high-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="棋盘格透过玻璃后发生偏移"></template></a><figcaption><strong>高画质档</strong><span>棋盘格透过玻璃后发生偏移</span></figcaption></figure></div><span class="sr-only gallery-status" role="status"></span><noscript><ul><li><a href="assets/comparison-glass-standard.webp">标准档</a></li><li><a href="assets/comparison-glass-high.webp">高画质档</a></li></ul></noscript></section></div><details class="source-sample" id="source-glass"><summary><span><strong>高画质档 · 屏幕空间折射的深度求交、二分细化与环境回退</strong><span class="source-location" dir="ltr">shaders/surface/surface_glass.frag · L84–127</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>vec3 glassBackground(vec3 origin, vec3 direction, float roughness) {
+    vec3 environment = glassEnvironment(direction, roughness);
+    if (!mgSnapshotValid()) return environment;
+    vec2 pixel;
+    float exitDepth;
+    if (!mgSnapshotProject(origin, pixel, exitDepth)) return environment;
+    float previous = 0.0;
+    for (int i = 1; i &lt;= MG_GLASS_STEPS; ++i) {
+        float f = float(i) / float(MG_GLASS_STEPS);
+        float s = MG_GLASS_MAX_DISTANCE * f * f;
+        vec3 p = origin + direction * s;
+        float rayDepth;
+        if (!mgSnapshotProject(p, pixel, rayDepth) || !mgSnapshotInView(pixel)) return environment;
+        float sceneDepth = mgSnapshotDepthAt(pixel);
+        if (rayDepth &lt; sceneDepth) {
+            previous = s;
+            continue;
+        }
+        // Behind a surface: a hit when only just behind it (a tolerance of
+        // the step length) and the surface is not in front of the exit point.
+        float tolerance = max(0.05, 1.5 * (s - previous));
+        if (sceneDepth &lt; exitDepth - 1e-3 || rayDepth - sceneDepth &gt; tolerance) return environment;
+        float lo = previous, hi = s;
+        for (int k = 0; k &lt; MG_GLASS_REFINE; ++k) {
+            float mid = 0.5 * (lo + hi);
+            vec2 midPixel;
+            float midDepth;
+            mgSnapshotProject(origin + direction * mid, midPixel, midDepth);
+            if (midDepth &lt; mgSnapshotDepthAt(midPixel)) lo = mid;
+            else hi = mid;
+        }
+        vec3 hit = origin + direction * hi;
+        mgSnapshotProject(hit, pixel, rayDepth);
+        return mix(environment, glassSnapshot(pixel, hit, hi, roughness), mgSnapshotEdgeWeight(pixel));
+    }
+    // In front of everything to the end: what is drawn at infinity along the
+    // ray, if anything (the stage's background has no depth).
+    vec3 far = origin + direction * 1e4;
+    float farDepth;
+    if (!mgSnapshotProject(far, pixel, farDepth) || !mgSnapshotInView(pixel) ||
+        mgSnapshotDepthAt(pixel) &lt; MG_NO_SURFACE)
+        return environment;
+    return mix(environment, textureLod(mgSnapshotColor, mgSnapshotUv(pixel), 0.0).rgb, mgSnapshotEdgeWeight(pixel));
+}</code></pre></details></article></div>
+  </main>
+</body>
+</html>

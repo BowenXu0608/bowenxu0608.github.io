@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare lighting, shadows, refraction and bloom across desktop and mobile quality tiers.">
+  <title>Device quality tiers · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="graphics-quality-tiers.html">
+  <link rel="alternate" hreflang="en" href="graphics-quality-tiers-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+  <script defer src="showcase-gallery.js?v=2ab5dbcef0e6"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="./#quality-tiers">Back to graphics engineering</a>
+    <nav class="languages" aria-label="Page language"><a lang="zh-CN" hreflang="zh-CN" href="graphics-quality-tiers.html">中文</a><a lang="en" hreflang="en" href="graphics-quality-tiers-en.html" aria-current="page">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+<article class="detail-page" id="quality-tiers"><h1>Device quality tiers</h1><div class="profiles"><div><p>Android players can choose Standard or High under Settings → Graphics Quality. Standard keeps the key light. High allows songs to use extra lights, shadow maps, and bloom.</p><p>The effects that run still depend on the song, device support, and the mobile rendering budget. If the device lacks ordered color attachment access, the engine uses the regular offscreen path. Bloom is skipped if its offscreen resources are unavailable, even on High.</p><p>Bloom extracts bright areas from the HDR scene, downsamples and upsamples them, and normalises the result by the total filter weight before adding it back for tone mapping.</p></div><table><caption class="sr-only">Device quality tiers</caption><thead><tr><th scope="col">Spatial rendering</th><th scope="col">Desktop</th><th scope="col">S21 Standard</th><th scope="col">S21 High</th></tr></thead><tbody><tr><th scope="row">Stage lights</th><td>Directional and up to 16 local</td><td>Key light only</td><td>Directional and up to 8 local</td></tr><tr><th scope="row">Directional shadows</th><td>2048² shadow map</td><td>Planar projection</td><td>1024² shadow map</td></tr><tr><th scope="row">Bloom</th><td>Per song</td><td>Off</td><td>Per song</td></tr><tr><th scope="row">Glass refraction</th><td>Full resolution, 24 + 4 steps</td><td>Translucency</td><td>Half resolution, 12 + 2 steps</td></tr><tr><th scope="row">Subsurface scattering</th><td>RGB diffusion and backlight</td><td>Backlight</td><td>Backlight</td></tr><tr><th scope="row">Emissive proxies</th><td>Up to 8</td><td>Off</td><td>Up to 4</td></tr></tbody></table><section id="quality-gallery" aria-labelledby="quality-gallery-title" data-gallery-selection="quality"><div class="gallery-heading"><h2 id="quality-gallery-title">Bloom comparison on Galaxy S21</h2><div class="gallery-controls" hidden><button type="button" data-step="-1" aria-label="Previous screenshot" aria-controls="quality-gallery-track"><i aria-hidden="true"></i></button><span class="gallery-count">1 / 3</span><button type="button" data-step="1" aria-label="Next screenshot" aria-controls="quality-gallery-track"><i aria-hidden="true"></i></button></div></div><div id="quality-gallery-track"><figure class="gallery-slide" data-screen="comparison-bloom-off"><a class="gallery-image full-frame" href="assets/comparison-bloom-off.webp" draggable="false" aria-label="View full image · Off"><img src="assets/preview/comparison-bloom-off-448.webp" srcset="assets/preview/comparison-bloom-off-448.webp 448w, assets/preview/comparison-bloom-off-768.webp 768w, assets/preview/comparison-bloom-off-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="High quality with the song’s bloom disabled and stage lighting enabled."></a><figcaption><strong>Off</strong><span>High quality with the song’s bloom disabled and stage lighting enabled.</span></figcaption></figure><figure class="gallery-slide" data-screen="comparison-bloom-standard" hidden><a class="gallery-image full-frame" href="assets/comparison-bloom-standard.webp" draggable="false" aria-label="View full image · Standard"><template><img src="assets/preview/comparison-bloom-standard-448.webp" srcset="assets/preview/comparison-bloom-standard-448.webp 448w, assets/preview/comparison-bloom-standard-768.webp 768w, assets/preview/comparison-bloom-standard-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="The song enables bloom. On Standard, the edges of the hold and judgment line stay crisp."></template></a><figcaption><strong>Standard</strong><span>The song enables bloom. On Standard, the edges of the hold and judgment line stay crisp.</span></figcaption></figure><figure class="gallery-slide" data-screen="comparison-bloom-high" hidden><a class="gallery-image full-frame" href="assets/comparison-bloom-high.webp" draggable="false" aria-label="View full image · High"><template><img src="assets/preview/comparison-bloom-high-448.webp" srcset="assets/preview/comparison-bloom-high-448.webp 448w, assets/preview/comparison-bloom-high-768.webp 768w, assets/preview/comparison-bloom-high-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="Same chart, camera, and song time. Bloom spreads from the bright parts of the hold and judgment line."></template></a><figcaption><strong>High</strong><span>Same chart, camera, and song time. Bloom spreads from the bright parts of the hold and judgment line.</span></figcaption></figure></div><span class="sr-only gallery-status" role="status"></span><noscript><ul><li><a href="assets/comparison-bloom-standard.webp">Standard</a></li><li><a href="assets/comparison-bloom-high.webp">High</a></li></ul></noscript></section><details class="source-sample" id="source-quality-tiers"><summary><span><strong>Selecting the local-light budget for desktop and phone quality tiers</strong><span class="source-location" dir="ltr">engine/src/renderer/StageLights.cpp · L153–164</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>int phoneLocalLights(const Stage&amp; s, gfx::Quality quality) {
+    if (quality == gfx::Quality::High) return kAndroidLocalLights;
+    const bool directional = std::any_of(s.lights.begin(), s.lights.end(), [](const Light&amp; l) {
+        return l.valid &amp;&amp; l.type == LightType::Directional;
+    });
+    return directional ? 0 : 1;
+}
+
+int localLightLimit(const Stage&amp; s) {
+    const gfx::DrawnAs d = gfx::drawnAs();
+    return d.phone ? phoneLocalLights(s, d.quality) : kDesktopLocalLights;
+}</code></pre></details></div></article>
+  </main>
+</body>
+</html>

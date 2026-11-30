@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Package Windows-authored projects as Android APKs and handle asset loading and app resume.">
+  <title>Android delivery and runtime quality · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="system-android.html">
+  <link rel="alternate" hreflang="en" href="system-android-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="./#system-android">Back to engine systems</a>
+    <nav class="languages" aria-label="Page language"><a lang="zh-CN" hreflang="zh-CN" href="system-android.html">中文</a><a lang="en" hreflang="en" href="system-android-en.html" aria-current="page">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+    <article class="detail-page system-detail" id="system-android" aria-labelledby="title-android">
+      <h1 id="title-android">Android delivery and runtime quality</h1>
+      <p class="system-lead">Package Windows-authored projects as Android APKs and handle asset loading and app resume.</p>
+<section class="system-topic" id="topic-apk-dependencies" aria-labelledby="heading-apk-dependencies"><h2 id="heading-apk-dependencies">APK dependency traversal and package audit</h2><div class="topic-body"><div><p>Windows Test Game opens the saved project directly. The Android APK includes the player, project settings, and the backgrounds, logos, cover art, and audio used by the title and song selection screens. The packaged song list includes songs with at least one chart file, along with their charts, music, and cover art.</p><p>The packager follows references from screens, songs, and charts to collect other resources needed at runtime, including materials, textures, compiled shaders (SPIR-V), particle effects, and sounds. Editor, command-line, and Copilot exports use the same packaging logic.</p></div><div class="system-evidence"><p class="system-proof">For example, a chart can reference a material that specifies a texture and a custom shader. The packager follows those references to collect the texture and the compiled .spv shader file.</p><p class="system-proof">The audit tool opens the built APK and follows its resource references to the actual files. It reports missing referenced files and unused assets in the package.</p><pre><code>chart → material → texture / SPIR-V</code></pre><p class="system-source"><span>Implementation and regressions</span> <code>GamePackager.cpp</code> · <code>game_packager_test.cpp</code> · <code>audit_apk.py</code></p></div></div><details class="source-sample" id="source-apk-dependencies"><summary><span><strong>Collecting compiled shader variants for the material family</strong><span class="source-location" dir="ltr">engine/src/packaging/GamePackager.cpp · L86–98</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>std::vector&lt;std::string&gt; compiledVariantFiles(const fs::path&amp; folder, bool cartoon) {
+    std::vector&lt;std::string&gt; out;
+    std::ifstream in(folder / "program.json", std::ios::binary);
+    const nlohmann::json info = nlohmann::json::parse(in, nullptr, false);
+    if (info.is_discarded() || !info.is_object()) return out;
+    auto variants = info.find("variants");
+    if (variants == info.end() || !variants-&gt;is_object()) return out;
+    for (const surface::ProgramVariant v : surface::programVariants(cartoon)) {
+        auto it = variants-&gt;find(surface::variantFileName(v));
+        if (it != variants-&gt;end() &amp;&amp; it-&gt;is_string()) out.push_back(it-&gt;get&lt;std::string&gt;());
+    }
+    return out;
+}</code></pre></details></section>
+<section class="system-topic" id="topic-incremental-install" aria-labelledby="heading-incremental-install"><h2 id="heading-incremental-install">Manifest comparison and incremental extraction</h2><div class="topic-body"><div><p>At startup, the Android player reads the resource manifest written into the APK by the packager. On first launch it extracts assets such as charts, textures, and short hit sounds into the app’s internal storage. This lets Android reuse the desktop loaders that open resources by file path, at the cost of writing and storing an extra copy on the device. Decoded PCM samples for hit sounds can be reused from memory. Larger assets such as title music, song audio, and supported MP4 backgrounds are read in chunks directly from the APK during playback, saving the up-front extraction and the extra copy. For music, a virtual file system (VFS) provides that access to the audio decoder. After an upgrade, the player compares the old and new manifests by path and 64-bit content hash at startup, then checks that each local copy exists and matches the expected size. It extracts new or changed files and restores any local copies that are missing or the wrong size. It reuses matching copies and removes obsolete ones.</p><p class="system-proof">On first launch the S21 read 103 manifest entries, extracted 100 files (2.6 MB) and streamed three. After changing one chart and replacing its cover, the upgrade extracted three entries, kept 97 and removed one old cover. These counts come from the device startup manifest. The preceding package audit counts used items in the built APK.</p></div><div class="system-evidence"><table class="system-table"><caption>Galaxy S21 first launch and upgrade</caption><thead><tr><th scope="col">Stage</th><th scope="col">Observation</th><th scope="col">File accounting</th></tr></thead><tbody><tr><th scope="row">First launch</th><td>103 manifest entries</td><td>100 files extracted (2.6 MB), 3 streamed</td></tr><tr><th scope="row">One chart edit and cover swap</th><td>3 extracted</td><td>97 kept, 1 obsolete cover removed</td></tr></tbody></table><p class="system-source"><span>Implementation and regressions</span> <code>AndroidFileIO::syncPackage</code> · <code>AndroidFileIO.cpp</code> · <code>AudioEngine.cpp</code></p></div></div><details class="source-sample" id="source-incremental-install"><summary><span><strong>Choosing APK streaming, file reuse or extraction</strong><span class="source-location" dir="ltr">engine/src/android/AndroidFileIO.cpp · L161–186</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>int unpacked = 0, kept = 0, removed = 0, streamed = 0, failed = 0;
+long long unpackedBytes = 0;
+for (const auto&amp; [path, e] : s_package) {
+    const std::string out = s_internalPath + path;
+    if (e.stream) {
+        // Read in place from the APK; drop a copy an older build unpacked.
+        if (std::remove(out.c_str()) == 0) ++removed;
+        ++streamed;
+        continue;
+    }
+    struct stat st;
+    auto it = installed.find(path);
+    if (it != installed.end() &amp;&amp; !it-&gt;second.stream &amp;&amp; it-&gt;second.hash == e.hash &amp;&amp;
+        stat(out.c_str(), &amp;st) == 0 &amp;&amp; (long long)st.st_size == e.bytes) {
+        s_extracted.insert(path);
+        ++kept;
+        continue;
+    }
+    if (unpack(path, out)) {
+        s_extracted.insert(path);
+        ++unpacked;
+        unpackedBytes += e.bytes;
+    } else {
+        ++failed;
+    }
+}</code></pre></details></section>
+<section class="system-topic" id="topic-idle-redraw" aria-labelledby="heading-idle-redraw"><h2 id="heading-idle-redraw">On-demand menu rendering and device restoration</h2><div class="topic-body"><div><p>A static menu need not submit the same image on every refresh. The engine builds a UI frame in response to touch input, a window change, or an animation frame becoming due. It then hashes the frame’s vertices, indices, texture IDs, and clip rectangles and submits the frame only if the hash has changed since the previous frame or a redraw is forced. Gameplay continues on the song clock. Device reconstruction also requires retiring textures and cached batch descriptors so the first resumed frame uses valid resources.</p></div><div class="system-evidence"><p class="system-proof">After the UI draw data is built, built() receives the frame’s hash. It sets changed to true if there is no previous hash or the two hashes differ. The m_force counter tracks how many frames are still queued for a forced redraw, including the first frame after the window is recreated. If changed is true or m_force is above zero, the function returns true and the player proceeds with rendering. The scheduler also saves the current hash and counts consecutive unchanged frames to plan when to build again.</p><p class="system-source"><span>Implementation and regressions</span> <code>redraw::hashDrawData</code> · <code>redraw_test.cpp</code> · <code>AndroidEngine.cpp</code></p><a class="system-related" href="./#android">Android resume failure and regression results</a></div></div><details class="source-sample" id="source-idle-redraw"><summary><span><strong>Deciding whether to present from the frame signature and forced redraws</strong><span class="source-location" dir="ltr">engine/src/game/Redraw.cpp · L152–164</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>bool RedrawScheduler::built(double now, uint64_t picture, const redraw::Hints&amp; hints, bool inputQueued) {
+    const bool changed = !m_hasPicture || picture != m_picture;
+    const bool show = changed || m_force &gt; 0;
+    if (m_force &gt; 0) --m_force;
+    m_unchanged  = changed ? 0 : m_unchanged + 1;
+    m_picture    = picture;
+    m_hasPicture = true;
+    m_lastBuild  = now;
+    m_lastShown  = show;
+    m_input      = inputQueued;
+    m_hints      = hints;
+    return show;
+}</code></pre></details></section>
+    </article>
+  </main>
+</body>
+</html>

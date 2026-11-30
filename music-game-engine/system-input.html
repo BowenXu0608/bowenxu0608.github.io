@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="把每根手指的接触时刻和屏幕位置，换成玩法能用的时间、手势和轨道。">
+  <title>输入与手势 · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="system-input.html">
+  <link rel="alternate" hreflang="en" href="system-input-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="zh.html#system-input">返回八个引擎系统</a>
+    <nav class="languages" aria-label="页面语言"><a lang="zh-CN" hreflang="zh-CN" href="system-input.html" aria-current="page">中文</a><a lang="en" hreflang="en" href="system-input-en.html">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+    <article class="detail-page system-detail" id="system-input" aria-labelledby="title-input">
+      <h1 id="title-input">输入与手势 <span class="term" lang="en">（Input &amp; Gestures）</span></h1>
+      <p class="system-lead">把每根手指的接触时刻和屏幕位置，换成玩法能用的时间、手势和轨道。</p>
+<section class="system-topic" id="topic-event-time" aria-labelledby="heading-event-time"><h2 id="heading-event-time">触摸时间戳与谱面同步（touch timestamps）</h2><div class="topic-body"><div><p>Android 一次移动回调可能携带多个历史触点。引擎按各自的单调时钟时间戳展开这些采样，记录最近一次系统时钟与谱面时钟的对应关系。事件与同步点相减后限制在 −250 到 +100 ms，再加回同步点的谱面时间，同一渲染帧内的触点因此仍有先后。</p></div><div class="system-evidence"><p class="system-proof">例如同步点对应谱面 10.000 s，早 12 ms 和早 4 ms 的两个采样分别映射到 9.988 s 与 9.996 s。这是换算示例。S21 的独立多指回放让六指同刻落下，两种音符外观各跑两次，每轮记录六个不同音符 ID 和六个 Perfect。</p><pre><code>Δ = clamp(touchMono − syncMono, −0.250, +0.100)
+eventChartTime = syncedChartTime + Δ</code></pre><p class="system-source"><span>实现与回归</span> <code>AndroidEngine.cpp</code> · <code>GestureRecognizer.cpp</code> · <code>TouchTypes.h</code></p></div></div><details class="source-sample" id="source-event-time"><summary><span><strong>将触摸事件时刻换算为各玩法的判定时间</strong><span class="source-location" dir="ltr">engine/src/android/AndroidEngine.cpp · L99–123</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>m_input.setGestureCallback([this](const GestureEvent&amp; evt) {
+    if (m_screen != GameScreen::Gameplay || !m_activeMode) return;
+    // Paused or on the results the overlay takes the taps, not the notes;
+    // a touch that began on the pause button is the button's.
+    if (m_gameplayPaused || m_showResults) return;
+    if (m_hudView.pauseButtonAt(ImVec2(evt.startPos.x, evt.startPos.y))) return;
+    // Judged at the moment the finger moved: the song time at the last
+    // clock sync plus the time from then to the event.
+    const double t = m_clock.songTime() + std::clamp(evt.timestamp - m_songSyncMono, -0.25, 0.1);
+
+    // Mirror the desktop Engine's per-mode dispatch. checkHitPosition()
+    // (the old single path) only matches Drop3D-style position notes, so
+    // lane-based modes (Drop2D 2D/3D drop, etc.) never registered taps
+    // and never began holds.
+    if (auto* d3 = dynamic_cast&lt;Drop3DRenderer*&gt;(m_activeMode.get()))
+        handleGestureDrop3D(*d3, evt, t);
+    else if (dynamic_cast&lt;PhigrosRenderer*&gt;(m_activeMode.get()))
+        handleGesturePhigros(evt, t);
+    else if (auto* lan = dynamic_cast&lt;CircleRenderer*&gt;(m_activeMode.get()))
+        handleGestureCircle(*lan, evt, t);
+    else if (auto* cyt = dynamic_cast&lt;ScanLineRenderer*&gt;(m_activeMode.get()))
+        handleGestureScanLine(*cyt, evt, t);
+    else
+        handleGestureLaneBased(evt, t);
+});</code></pre></details></section>
+<section class="system-topic" id="topic-finger-state" aria-labelledby="heading-finger-state"><h2 id="heading-finger-state">多指手势与单次判定（per-finger gesture state）</h2><div class="topic-body"><div><p>每根手指有自己的起点、时间和移动历史。按下立即发出 Press，静止约 150 ms 可进入按住状态。点击容差与滑动阈值以 20、25 px 为基数按 DPI 缩放，快速划动根据最近约 80 ms 的样本估速。这让玩家能在第一下接触时击中点击音符，同时继续用同一手指拖动或松开。</p></div><div class="system-evidence"><table class="system-table"><caption>点击音符事件序列（桌面回归）</caption><thead><tr><th scope="col">谱面时间</th><th scope="col">输入</th><th scope="col">累计判定</th></tr></thead><tbody><tr><th scope="row">0.990 s</th><td>手指按下，目标是 1.000 s</td><td>1 次 Perfect</td></tr><tr><th scope="row">1.000 s</th><td>到达音符标记时刻</td><td>仍为 1 次</td></tr><tr><th scope="row">1.190 s</th><td>同一根手指抬起</td><td>仍为 1 次</td></tr></tbody></table><p class="system-source"><span>实现与回归</span> <code>GestureRecognizer.cpp</code> · <code>Drop2DInput.cpp</code> · <code>turn_camera_test.cpp</code></p></div></div><details class="source-sample" id="source-finger-state"><summary><span><strong>按手指分别识别长按起点</strong><span class="source-location" dir="ltr">engine/src/input/GestureRecognizer.cpp · L16–32</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>void GestureRecognizer::update(double currentTime) {
+    for (auto&amp; [id, t] : m_touches) {
+        if (t.state != TouchState::PotentialTap) continue;
+
+        float movement = glm::length(t.lastPos - t.startPos);
+        float elapsed  = static_cast&lt;float&gt;(currentTime - t.startTime);
+
+        if (elapsed &gt; TouchThresholds::TAP_MAX_DURATION_S &amp;&amp;
+            movement &lt; TouchThresholds::TAP_SLOP_PX)
+        {
+            t.state = TouchState::Holding;
+            emit({GestureType::HoldBegin, id, t.lastPos, t.startPos,
+                  glm::vec2{0.f}, currentTime,
+                  static_cast&lt;float&gt;(currentTime - t.startTime)});
+        }
+    }
+}</code></pre></details></section>
+<section class="system-topic" id="topic-lane-picking" aria-labelledby="heading-lane-picking"><h2 id="heading-lane-picking">触点如何选轨（screen-space picking）</h2><div class="topic-body"><div><p>二维下落模式下，判定线默认是水平的。引擎比较触点和各轨道中心的屏幕横坐标，选出横向距离最近的轨道。</p><p>判定线倾斜时，仍用同一套算法。引擎根据首末可见轨道的中心确定判定线在屏幕上的方向，再把触点投影到这条线上，选出沿线离投影点最近的轨道中心。</p></div><div class="system-evidence"><p class="system-proof">firstAnchor 和 lastAnchor 是判定线上首末可见轨道中心的屏幕坐标。将两点相减所得的向量归一化，就得到沿判定线、长度为 1 的向量 axis。</p><p class="system-proof">从 firstAnchor 指向触点的位移与 axis 做点积，得到触点沿判定线的有符号距离 distanceOnAxis，单位是像素。把各轨道中心也换算到同一条轴上，比较它们与触点的轴上坐标，就能选出最近的一轨。</p><pre><code>axis = normalize(lastAnchor − firstAnchor)
+distanceOnAxis = dot(touch − firstAnchor, axis)</code></pre><p class="system-source"><span>实现</span> <code>Drop2DRenderer.cpp</code> · <code>Drop2DInput.cpp</code></p></div></div><details class="source-sample" id="source-lane-picking"><summary><span><strong>在投影后的判定轴上寻找最近轨道</strong><span class="source-location" dir="ltr">engine/src/game/modes/GameModeRenderer.h · L131–153</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>int laneAtScreen(glm::vec2 pos) const {
+    const int n = laneCount();
+    if (n &lt;= 0) return -1;
+    int first = -1, last = -1;
+    for (int l = 0; l &lt; n; ++l) {
+        if (laneScreenPos(l).x &lt; -1e8f) continue;
+        if (first &lt; 0) first = l;
+        last = l;
+    }
+    if (first &lt; 0) return -1;
+    glm::vec2 axis = laneScreenPos(last) - laneScreenPos(first);
+    const float len = glm::length(axis);
+    axis = len &gt; 1e-3f ? axis / len : glm::vec2{1.f, 0.f};
+    int best = first;
+    float bestDist = 1e30f;
+    for (int l = first; l &lt;= last; ++l) {
+        const glm::vec2 c = laneScreenPos(l);
+        if (c.x &lt; -1e8f) continue;
+        const float d = std::abs(glm::dot(pos - c, axis));
+        if (d &lt; bestDist) { bestDist = d; best = l; }
+    }
+    return best;
+}</code></pre></details></section>
+    </article>
+  </main>
+</body>
+</html>

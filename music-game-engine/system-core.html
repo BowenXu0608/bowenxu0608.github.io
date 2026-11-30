@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="编辑器和播放器共用歌曲时钟，让画面、音乐和判定按同一份谱面推进。">
+  <title>核心运行时 · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="system-core.html">
+  <link rel="alternate" hreflang="en" href="system-core-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="zh.html#system-core">返回八个引擎系统</a>
+    <nav class="languages" aria-label="页面语言"><a lang="zh-CN" hreflang="zh-CN" href="system-core.html" aria-current="page">中文</a><a lang="en" hreflang="en" href="system-core-en.html">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+    <article class="detail-page system-detail" id="system-core" aria-labelledby="title-core">
+      <h1 id="title-core">核心运行时 <span class="term" lang="en">（Core Runtime）</span></h1>
+      <p class="system-lead">编辑器和播放器共用歌曲时钟，让画面、音乐和判定按同一份谱面推进。</p>
+<section class="system-topic" id="topic-song-offset" aria-labelledby="heading-song-offset"><h2 id="heading-song-offset">谱面时间与歌曲偏移（chart time and song offset）</h2><div class="topic-body"><div><p>波形显示音乐文件中的位置，音符、变速点和扫描页使用谱面时间。编辑器、Windows 试玩和 Android 播放器共用同一对正反换算。预备阶段取「负预备时长」和「负歌曲偏移」中较早的时刻开始，确保第一拍之前需要播放的音乐也能按时启动。</p></div><div class="system-evidence"><p class="system-proof">偏移设为 +0.10 s 时，音乐从谱面 −0.10 s 开始。偏移回归把音乐游标放到 1.10 s，对谱面 1.00 s 的音符执行判定，结果为 Perfect。这个用例同时检查偏移符号和换算实际进入判定的路径。</p><pre><code>chartTime = musicTime − songOffset
+musicTime = chartTime + songOffset</code></pre><p class="system-source"><span>实现与回归</span> <code>SongClock.h</code> · <code>songclock::chartTime</code> · <code>audio_offset_test.cpp</code></p></div></div><details class="source-sample" id="source-song-offset"><summary><span><strong>音频时间、谱面时间与开场预滚</strong><span class="source-location" dir="ltr">engine/src/game/SongClock.h · L18–30</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>inline double chartTime(double musicSec, double offset) { return musicSec - offset; }
+inline double musicTime(double chartSec, double offset) { return chartSec + offset; }
+
+// The chart time at which the music starts playing from its beginning.
+inline double musicStartsAt(double offset) { return -offset; }
+
+// Where a run's clock starts: `leadIn` seconds before the chart's time 0 (the
+// notes scroll in), and never after the music's start.
+inline double runStart(double leadIn, double offset) { return std::min(-leadIn, musicStartsAt(offset)); }
+
+// The lead-in is over and the music starts this frame: the clock reached the
+// music's start.
+inline bool musicDue(double chartNow, double offset) { return chartNow &gt;= musicStartsAt(offset); }</code></pre></details></section>
+<section class="system-topic" id="topic-clock-sync" aria-labelledby="heading-clock-sync"><h2 id="heading-clock-sync">音频输出延迟与时钟校正（audio latency and clock correction）</h2><div class="topic-body"><div><p>Android 的写入游标可能领先于扬声器。引擎根据 AAudio 时间戳估计已写入、尚未播放的音频帧数，首次有效估计直接采用，此后每次更新赋予新值 5% 权重。这样可以减小单次测量波动对音符位置和判定时刻的影响。实际延迟突然变大时，估计值会暂时偏低，音符可能比鼓点先到判定线。时钟先按帧间隔预测，再消除它与音频目标之间 10% 的差值。偏差超过 50 ms 时直接对齐，并防止谱面时间倒退。</p></div><div class="system-evidence"><pre><code>T = audioCursor − outputLatency − songOffset
+P = previous + dt
+next = max(previous, |T − P| &gt; 0.050 ? T : P + 0.1 × (T − P))</code></pre><table class="system-table"><caption>Android 时钟校正算例（秒）</caption><thead><tr><th scope="col">音频目标 T</th><th scope="col">与预测之差</th><th scope="col">输出谱面时间</th></tr></thead><tbody><tr><th scope="row">1.010 s</th><td>+10 ms</td><td>1.001 s · 校正十分之一</td></tr><tr><th scope="row">1.080 s</th><td>+80 ms</td><td>1.080 s · 跳到目标</td></tr><tr><th scope="row">0.920 s</th><td>−80 ms</td><td>0.984 s · 守住上一帧时间</td></tr></tbody></table><p class="system-source"><span>实现与回归</span> <code>AndroidEngine.cpp</code> · <code>AudioEngine.cpp</code> · <code>SongClock.h</code></p></div></div><details class="source-sample" id="source-clock-sync"><summary><span><strong>输出延迟平滑与单调歌曲时钟校正</strong><span class="source-location" dir="ltr">engine/src/android/AndroidEngine.cpp · L802–819</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>const double measured = m_audio.measuredOutputLatencySeconds();
+if (measured &gt; 0.0) {
+    if (m_latencySamples == 0)
+        LOGI("Audio latency measured: %.1f ms (buffer estimate %.1f ms)",
+             measured * 1000.0, m_audioOutputLatency * 1000.0);
+    m_audioOutputLatency = m_latencySamples++ == 0 ? measured
+                         : m_audioOutputLatency * 0.95 + measured * 0.05;
+}
+// The cursor moves in audio-buffer steps: run the clock on the
+// frame time and pull it a tenth of the way to the cursor each
+// frame, never backwards; a jump over 50 ms (resume, seek) snaps.
+// Chart time: the music's audible place minus the song's Audio
+// offset (songclock, as on the desktop).
+const double target = songclock::chartTime(dspPos - m_audioOutputLatency, m_gameplayConfig.audioOffset);
+double t = m_clock.songTime() + dt;
+const double err = target - t;
+t = std::abs(err) &gt; 0.05 ? target : t + err * 0.1;
+m_clock.setSongTime(std::max(t, m_clock.songTime()));</code></pre></details></section>
+<section class="system-topic" id="topic-update-order" aria-labelledby="heading-update-order"><h2 id="heading-update-order">主循环与场景更新（main loop and scene updates）</h2><div class="topic-body"><div><p>窗口事件进入主循环后，引擎先更新歌曲时钟，再处理手势超时、长按采样点和逾期音符。玩法模式随后推进状态，最后提交绘制。</p><p>命中检测（检查玩家输入的时机和位置是否符合音符要求）和音符位置的计算都以同一歌曲时钟为基准。这样音符到达判定位置时，就到了谱面要求的击打时刻。</p><p>暂停时，音乐和歌曲时钟停在当前位置，引擎清除玩法记录的触点。恢复时，音乐和时钟从暂停位置继续。</p><p>重试时，引擎停止当前音频，重置分数和判定，并清除上一局的长按和触点状态。歌曲时钟回到开场预备时刻，音乐按歌曲偏移从头播放。</p></div><div class="system-evidence"><p class="system-proof">圆盘模式每帧根据歌曲时间从旋转关键帧算出圆盘转角，再让各环共用这个转角。比如一条轨道原本在 30° 的方向，圆盘转动 20° 后，这条轨道上的音符就画在 50° 的方向。玩家点到这个位置时，引擎从触点相对于圆盘中心的角度减掉同一个 20°，换回 30°，就能找到对应的轨道。</p><pre><code>drawAngle = baseAngle + diskRotation
+localTouchAngle = touchAngle − diskRotation</code></pre><p class="system-source"><span>实现</span> <code>CircleRenderer.cpp</code> · <code>CircleSurface.cpp</code></p></div></div><details class="source-sample" id="source-update-order"><summary><span><strong>按歌曲时间更新圆盘各环的转角</strong><span class="source-location" dir="ltr">engine/src/game/modes/CircleRenderer.cpp · L381–388</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>m_songTime = songTime;
+
+// Whole-disk rotation drives every ring uniformly so downstream code
+// (onRender, picking) keeps its `ring.currentAngle` reads and doesn't
+// need any per-ring branching.
+m_diskRotation = getCurrentRotation(m_songTime, m_rotationEvents);
+for (auto&amp; ring : m_rings)
+    ring.currentAngle = m_diskRotation;</code></pre></details></section>
+    </article>
+  </main>
+</body>
+</html>

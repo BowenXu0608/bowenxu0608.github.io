@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="沿着时间轴编谱，让作者能对齐拍点、成组移动音符，再撤回刚才的尝试。">
+  <title>编辑器与作者工具 · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="system-editor.html">
+  <link rel="alternate" hreflang="en" href="system-editor-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="zh.html#system-editor">返回八个引擎系统</a>
+    <nav class="languages" aria-label="页面语言"><a lang="zh-CN" hreflang="zh-CN" href="system-editor.html" aria-current="page">中文</a><a lang="en" hreflang="en" href="system-editor-en.html">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+    <article class="detail-page system-detail" id="system-editor" aria-labelledby="title-editor">
+      <h1 id="title-editor">编辑器与作者工具 <span class="term" lang="en">（Editor &amp; Authoring Tools）</span></h1>
+      <p class="system-lead">沿着时间轴编谱，让作者能对齐拍点、成组移动音符，再撤回刚才的尝试。</p>
+<section class="author-note chapter-note" aria-labelledby="selection-heading"><h2 id="selection-heading">选曲页的编辑范围（Song selection）</h2><p>我参考了 RPG Maker 的做法，先给音游搭好从标题、选曲到游玩和结算的几个必要页面。选曲页原本也可以让作者自由设计，但光是安排歌曲列表、让难度按钮打开对应的谱面，就会把这一页做得很复杂。我最后固定了选歌和选难度的流程，把曲集、封面和界面主题留给作者调整。我希望他们打开编辑器后，能尽快开始琢磨一段歌该怎么打。</p></section><section class="system-topic" id="topic-tempo-snap" aria-labelledby="heading-tempo-snap"><h2 id="heading-tempo-snap">拍点标记与节拍吸附（beat markers and snapping）</h2><div class="topic-body"><div><p>手动放置或拖动音符时，可以在编辑器的 Snap 菜单里选择标记吸附、拍格吸附，或关闭吸附。</p><p>标记吸附以当前难度保存的拍点标记为目标。标记可以通过音乐分析生成，也可以手动添加。编辑器将音符时间对齐到吸附范围内最近的标记，附近没有标记时就按指针给出的时刻放置。自动放置也以这些标记为落点。</p><p>拍格吸附以 BPM 格线为目标。编辑器用当前速度段的起点、BPM 和细分数生成格线，将音符时间对齐到最近的一条。如果变速点落在按当前 BPM 算出的两个格点之间，下一段的起点也会参与距离比较。画格线和判断落点使用同一套规则，因此音符也能直接对齐到 BPM 切换的一刻。</p></div><div class="system-evidence"><table class="system-table"><caption>标记吸附示例（拍点在 2.000 s 和 2.080 s，吸附范围为 50 ms）</caption><thead><tr><th scope="col">指针时刻</th><th scope="col">音符时刻</th><th scope="col">落点依据</th></tr></thead><tbody><tr><th scope="row">2.045 s</th><td>2.080 s</td><td>距两个标记分别为 45 ms 和 35 ms，选较近的一处</td></tr><tr><th scope="row">2.150 s</th><td>2.150 s</td><td>距最近的标记 70 ms，超出范围，保留指针时刻</td></tr></tbody></table><p class="system-source"><span>实现</span> <code>SongEditorEdit.cpp</code> · <code>ChartEditOps.cpp</code></p></div></div><details class="source-sample" id="source-tempo-snap"><summary><span><strong>变速边界两侧的最近节拍吸附</strong><span class="source-location" dir="ltr">engine/src/editor/chart/ChartEditOps.cpp · L460–482</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>case SnapMode::Grid: {
+    if (division &lt;= 0) return tf;
+    size_t n = 0;
+    const chartmut::BpmSection* s = sectionsData(sections, n);
+    const double t = tf;
+    const size_t i = sectionAt(s, n, t);
+    if (s[i].bpm &lt;= 0.f) return tf;
+    const double start = s[i].time, step = gridStep(s[i], division);
+    // The nearest point of this section's own grid, kept inside the
+    // section: from its start (a late first section's grid runs back
+    // to 0 s, not past it) to its last point before the next section.
+    double k = std::round((t - start) / step);
+    if (i + 1 &lt; n) k = std::min(k, std::ceil(((double)s[i + 1].time - start) / step - 1e-6) - 1.0);
+    if (i &gt; 0) k = std::max(k, 0.0);
+    else if (start + k * step &lt; 0.0) k = std::ceil((0.0 - start) / step - 1e-6);
+    double r = std::max(0.0, start + k * step);
+    // The next section's start is a grid point too. When it starts off
+    // this grid, a time up to half a step before it can be nearer to
+    // it than to this section's last point: take the nearer of the
+    // two (a tie keeps this section's point).
+    if (i + 1 &lt; n &amp;&amp; std::fabs((double)s[i + 1].time - t) &lt; std::fabs(t - r)) r = s[i + 1].time;
+    return (float)r;
+}</code></pre></details></section>
+<section class="system-topic" id="topic-drag-history" aria-labelledby="heading-drag-history"><h2 id="heading-drag-history">选区拖动与撤销（drag transactions and undo）</h2><div class="topic-body"><div><p>切到选择工具（Select），在已有音符上按住鼠标左键就能拖动它。要移动一组音符，可以从时间轴空白处拉框，或按住 Shift 逐颗加选，再拖动其中任意一颗。</p><p>Windows 显示缩放和编辑器界面大小都为 100% 时，拖动门槛是 4 px。正常设置下，实际距离用 4 px 乘上这两项的倍率。例如 Windows 显示缩放为 150%、编辑器界面大小为 100% 时，门槛就是 6 px。达到门槛后，编辑器保存选区的初始状态。松开鼠标完成移动后，整次拖动记为一步撤销。</p><p>编辑器记下鼠标按下的位置。拖动时，每帧读取鼠标当前位置，算出距按下位置的实际位移，并换算成时间偏移。引擎把这段偏移加到被鼠标抓住的音符的初始时刻，再按当前吸附设置寻找落点，整组选区沿时间轴使用同一个最终位移。每帧都从初始时刻和鼠标的实际位移重算，避免吸附误差一帧帧累积。移动父弧时依附它的音符也同步移动。</p><figure class="topic-clip"><video controls playsinline preload="none" loading="lazy" width="660" height="242" poster="assets/preview/editor-arc-undo-640.webp" aria-label="父弧线拖动与撤销 · Windows 编辑器实录（10 秒，无声）" aria-describedby="clip-drag-history"><source src="assets/editor-arc-undo.mp4" type="video/mp4"><a href="assets/editor-arc-undo.mp4">父弧线拖动与撤销 · Windows 编辑器实录（10 秒，无声）</a></video><figcaption id="clip-drag-history"><strong>父弧线拖动与撤销 · Windows 编辑器实录（10 秒，无声）</strong> 时间轴上两枚黄色菱形是附着在弧线上的子音符（ArcTaps）。选中父弧线并向右拖动 2 秒，左侧两枚子音符的时刻从 3、4 秒变为 5、6 秒。按一次 Ctrl+Z，弧线和两枚子音符一起复位。</figcaption></figure></div><div class="system-evidence"><p class="system-proof">编辑器回归从按下、拖动一路驱动到取消。阈值之前音符保持原位；按 Esc 后原始值和选区一并恢复。播放中拖动还有单独用例，时间轴在拖动期间固定，松手后恢复跟随，正在编辑的音符因此不会从指针下滑走。</p><pre><code>editedTime = snap(initialTime + totalDragDelta)</code></pre><p class="system-source"><span>实现与回归</span> <code>SongEditorEdit.cpp</code> · <code>ChartEditOps.cpp</code> · <code>chart_edit_test.cpp</code></p><a class="system-related" href="zh.html#ai-copilot">Copilot 与手动编辑的撤销顺序</a></div></div><details class="source-sample" id="source-drag-history"><summary><span><strong>拖动结束时比较音符并一次提交编辑</strong><span class="source-location" dir="ltr">engine/src/ui/SongEditorEdit.cpp · L1304–1317</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>NoteDrag d = std::move(m_drag);
+m_drag = NoteDrag{};
+auto&amp; ns = notes();
+size_t changed = 0;
+for (size_t k = 0; k &lt; d.idx.size(); ++k)
+    if (chartmut::hashNote(ns[d.idx[k]]) != chartmut::hashNote(d.copies[k])) ++changed;
+if (changed == 0) return;   // let go where it started: nothing to record
+const bool scan = m_song-&gt;gameMode.type == GameModeType::ScanLine;
+if (!scan)
+    for (size_t i : d.idx)
+        if (ns[i].type == EditorNoteType::Hold) chartops::sanitizeHold(ns[i]);
+// Scan Line: the notes were placed on their pages each frame; the page
+// table follows the chart's new end (commitEdit).
+commitEdit();</code></pre></details></section>
+<section class="system-topic" id="topic-arc-paste" aria-labelledby="heading-arc-paste"><h2 id="heading-arc-paste">跨选区粘贴与引用重建（clipboard reference remapping）</h2><div class="topic-body"><div><p>弧线点击（ArcTap）附在一条三维弧线上。编辑器通过 ArcTap 的「父引用」找到所属弧线，里面存的是这条弧线在音符列表里的下标。剪贴板保存相对时间，把父引用转换为剪贴板内部索引。粘贴时先建立目标弧，再把子音符连接到新父弧，并在目标位置检查重复对象。</p></div><div class="system-evidence"><p class="system-proof">在桌面回归中，父弧粘到 10.000 s，两枚子音符分别落在 10.500 和 11.500 s。测试同时断言两者指向新建弧。在完全相同的位置再粘一次，三个对象全部识别为重复，已有父子关系仍然有效。</p><pre><code>childTime = pasteTime + relativeTime
+newParent = pastedArcs[clipboardParent]</code></pre><p class="system-source"><span>实现与回归</span> <code>ChartEditOps.cpp</code> · <code>chart_edit_test.cpp</code></p></div></div><details class="source-sample" id="source-arc-paste"><summary><span><strong>粘贴弧线子音符时恢复父引用并处理重复项</strong><span class="source-location" dir="ltr">engine/src/editor/chart/ChartEditOps.cpp · L860–901</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>// Pass 2: ArcTaps, on their pasted (or already present) arc, else attached.
+for (size_t k = 0; k &lt; clip.notes.size(); ++k) {
+    const EditorNote&amp; src = clip.notes[k];
+    if (src.type != EditorNoteType::ArcTap) continue;
+    if (!arcs) { ++r.droppedArcs; continue; }
+    EditorNote c = src;
+    c.uid = 0;
+    c.time = src.time + t;
+    const int cp = src.arcTapParent;
+    int parent = (cp &gt;= 0 &amp;&amp; cp &lt; (int)clip.notes.size() &amp;&amp; clip.notes[(size_t)cp].type == EditorNoteType::Arc)
+                     ? where[(size_t)cp] : -1;
+    const bool orphan = parent &lt; 0;
+    float x = src.arcStartX;
+    if (orphan) parent = findArcFor(notes, c.time, x, L);
+    if (opt.skipDuplicates &amp;&amp; parent &gt;= 0) {
+        int dup = -1;
+        for (size_t i = 0; i &lt; base &amp;&amp; dup &lt; 0; ++i)
+            if (notes[i].type == EditorNoteType::ArcTap &amp;&amp; notes[i].arcTapParent == parent
+                &amp;&amp; std::fabs(notes[i].time - c.time) &lt;= 0.001f)
+                dup = (int)i;
+        if (dup &gt;= 0) {
+            ++r.skippedDuplicates;
+            r.matched.push_back((size_t)dup);
+            continue;
+        }
+    }
+    if (!orphan) {
+        const auto&amp; arc = notes[(size_t)parent];
+        c.time = std::clamp(c.time, arc.time, std::max(arc.time, arc.endTime));
+        c.arcTapParent = parent;
+        notes.push_back(std::move(c));
+        continue;
+    }
+    bool spawned = false;
+    const int at = attachArcTap(notes, std::move(c), x, L, &amp;spawned);
+    if (spawned) {
+        ++r.voidArcs;
+        r.voidArcIdx.push_back((size_t)at - 1);   // pushed right before its ArcTap
+    } else {
+        ++r.reattached;
+    }
+}</code></pre></details></section>
+    </article>
+  </main>
+</body>
+</html>

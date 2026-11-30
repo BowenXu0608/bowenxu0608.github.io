@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="让下落、圆盘和扫描线玩法各自的音符轨迹和命中位置与画面一致。">
+  <title>四种玩法的坐标与命中 · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="system-modes.html">
+  <link rel="alternate" hreflang="en" href="system-modes-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="zh.html#system-modes">返回八个引擎系统</a>
+    <nav class="languages" aria-label="页面语言"><a lang="zh-CN" hreflang="zh-CN" href="system-modes.html" aria-current="page">中文</a><a lang="en" hreflang="en" href="system-modes-en.html">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+    <article class="detail-page system-detail" id="system-modes" aria-labelledby="title-modes">
+      <h1 id="title-modes">四种玩法的坐标与命中 <span class="term" lang="en">（Game Modes）</span></h1>
+      <p class="system-lead">让下落、圆盘和扫描线玩法各自的音符轨迹和命中位置与画面一致。</p>
+<section class="system-topic" id="topic-drop-paths" aria-labelledby="heading-drop-paths"><h2 id="heading-drop-paths">下落模式的路径几何（Drop 2D / Drop 3D）</h2><div class="topic-body"><div><p>两种下落模式都要在运动中保持可见路径连续。二维长按用带时间、目标轨和缓动曲线的路点求出小数轨号，条带与激活头部共享这个值。三维弧线沿曲线传播最小旋转标架（rotation-minimizing frame），通过连续两次反射确定下一个截面方向，避免六边形弧管在拐弯处翻转。 地面音符按轨拾取，弧上的点击音符（ArcTap）则使用随相机旋转的横纵两轴。</p><div class="modes"><figure><a class="full-frame" href="assets/cross-lane.webp" aria-label="查看原图 · 二维下落（Drop 2D）"><img src="assets/preview/cross-lane-448.webp" srcset="assets/preview/cross-lane-448.webp 448w, assets/preview/cross-lane-504.webp 504w" sizes="auto, (max-width: 850px) 100vw, 580px" loading="lazy" width="504" height="283" decoding="async" alt=""></a><figcaption><strong>二维下落（Drop 2D）</strong><span>按住音符，随长按路径换轨。</span></figcaption></figure><figure><a class="full-frame" href="assets/hero.webp" aria-label="查看原图 · 三维下落（Drop 3D）"><img src="assets/preview/hero-448.webp" srcset="assets/preview/hero-448.webp 448w, assets/preview/hero-768.webp 768w, assets/preview/hero-1152.webp 1152w" sizes="auto, (max-width: 850px) 100vw, 580px" loading="lazy" width="1280" height="720" decoding="async" alt=""></a><figcaption><strong>三维下落（Drop 3D）</strong><span>点击地面音符，跟随空中弧线。</span></figcaption></figure></div></div><div class="system-evidence"><pre><code>lane = evalHoldLaneAt(waypoints, songTime − start)
+x = project(lane, judgmentLine).x</code></pre><table class="system-table"><caption>跨轨长按 · Windows Vulkan 抓帧，1440 × 810</caption><thead><tr><th scope="col">歌曲时间</th><th scope="col">轨号¹</th><th scope="col">投影 x（px）</th><th scope="col">实测 x（px）</th></tr></thead><tbody><tr><th scope="row">17.625 s</th><td>2.5</td><td>720.00</td><td>719.5</td></tr><tr><th scope="row">18.400 s</th><td>3.0</td><td>824.62</td><td>824.5</td></tr><tr><th scope="row">19.625 s</th><td>3.5</td><td>929.23</td><td>929.5</td></tr><tr><th scope="row">20.400 s</th><td>4.0</td><td>1,033.85</td><td>1,034.5</td></tr></tbody></table><p class="system-source"><span>实现与回归</span> <code>GameModeRenderer.h</code> · <code>PathFrames.cpp</code> · <code>surface_frame_test.cpp</code></p><a class="system-related" href="zh.html#drop2d-hold">对照第 17.625 秒的 Windows 抓帧</a></div></div><details class="source-sample" id="source-drop-paths"><summary><span><strong>跨轨长按的音符头位置</strong><span class="source-location" dir="ltr">engine/src/game/modes/Drop2DRenderer.cpp · L309–321</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>std::optional&lt;Drop2DRenderer::HeadPose&gt; Drop2DRenderer::headPose(const NoteEvent&amp; note) const {
+    const float elapsed = static_cast&lt;float&gt;(m_songTime - note.time);
+    const float speed = SCROLL_SPEED * m_noteSpeedMul;
+    const float z = HIT_ZONE_Z + elapsed * speed;
+    if (const auto* hold = std::get_if&lt;HoldData&gt;(&amp;note.data)) {
+        if (m_activeHoldIds.count(note.id))
+            return HeadPose{evalHoldLaneAt(*hold, elapsed), std::min(z, HIT_ZONE_Z), true};
+        return HeadPose{hold-&gt;laneX, z, false};
+    }
+    if (const auto* tap = std::get_if&lt;TapData&gt;(&amp;note.data)) return HeadPose{tap-&gt;laneX, z, false};
+    if (const auto* flick = std::get_if&lt;FlickData&gt;(&amp;note.data)) return HeadPose{flick-&gt;laneX, z, false};
+    return std::nullopt;
+}</code></pre></details></section>
+<section class="system-topic" id="topic-disk-picking" aria-labelledby="heading-disk-picking"><h2 id="heading-disk-picking">圆盘的射线拾取（Circle ray picking）</h2><div class="topic-body"><div><p>谱面可以平移、缩放和旋转圆盘，一枚音符也可覆盖多个扇区。引擎用逆视图投影矩阵从触点构造射线，与实际盘面求交，再把交点转为盘内极角，扣除当前旋转量。这样相机移动后，触点和画面仍落在同一个局部扇区。</p><div class="modes"><figure><a class="full-frame" href="assets/circle.webp" aria-label="查看原图 · 圆盘（Circle）"><img src="assets/preview/circle-448.webp" srcset="assets/preview/circle-448.webp 448w, assets/preview/circle-768.webp 768w, assets/preview/circle-1152.webp 1152w" sizes="auto, (max-width: 850px) 100vw, 580px" loading="lazy" width="1280" height="720" decoding="async" alt=""></a><figcaption><strong>圆盘（Circle）</strong><span>在移动的圆盘上对准判定环。</span></figcaption></figure></div></div><div class="system-evidence"><p class="system-proof">十二轨回归先把每条轨道的位置投影到屏幕，再把该点作为玩家输入反选。透视与正交相机各测十二轨，共 24 组都应选回原目标。只用屏幕中心算角度，在圆盘平移或倾斜时就会偏离这组预期。</p><pre><code>θdisk = θplane − diskRotation</code></pre><p class="system-source"><span>实现与回归</span> <code>CircleRenderer.cpp</code> · <code>turn_camera_test.cpp</code></p></div></div><details class="source-sample" id="source-disk-picking"><summary><span><strong>触点反投影与圆盘平面求交</strong><span class="source-location" dir="ltr">engine/src/game/modes/CircleRenderer.cpp · L721–734</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>bool CircleRenderer::screenToDisk(glm::vec2 screenPx, glm::vec2&amp; world) const {
+    if (m_width == 0 || m_height == 0) return false;
+    const glm::vec2 ndc = screenPx / glm::vec2(m_width, m_height) * 2.f - 1.f;
+    const glm::mat4 inverse = glm::inverse(m_perspVP);
+    glm::vec4 a = inverse * glm::vec4(ndc, 0.f, 1.f);
+    glm::vec4 b = inverse * glm::vec4(ndc, 1.f, 1.f);
+    a /= a.w; b /= b.w;
+    const glm::vec3 direction = glm::vec3(b - a);
+    if (std::abs(direction.z) &lt; 1e-6f) return false;
+    const float t = -a.z / direction.z;
+    if (t &lt; 0.f) return false;
+    world = glm::vec2(a) + glm::vec2(direction) * t;
+    return std::isfinite(world.x) &amp;&amp; std::isfinite(world.y);
+}</code></pre></details></section>
+<section class="system-topic" id="topic-scan-pages" aria-labelledby="heading-scan-pages"><h2 id="heading-scan-pages">扫描线分页与音符外观（Scan Line page schedule）</h2><div class="topic-body"><div><p>扫描线每页沿一个方向走，下一页反向。速度倍率为 1 时，120 BPM 的四拍页长为 2 s。途中变速会截断当前页，下一页从变速点开始，按新的 BPM 计算页长。引擎根据 BPM 变速点和每页的速度倍率建表，依次记录每页的开始时刻、持续时间和扫描方向。播放时，按歌曲时刻二分找到页号，再根据该页的扫描方向，把页内进度映射成扫描线的纵坐标。扫描线音符有六种可选形状（方形、圆形、三角形、菱形、星形和六边形），每颗音符的形状、材质和贴图都可以分别设置。</p><div class="modes"><figure><a class="full-frame" href="assets/scanline.webp" aria-label="查看原图 · 扫描线（Scan Line）"><img src="assets/scanline.webp" loading="lazy" width="1280" height="720" decoding="async" alt=""></a><figcaption><strong>扫描线（Scan Line）</strong><span>扫描线经过音符时点击。</span></figcaption></figure></div></div><div class="system-evidence"><p class="system-proof">t 是当前歌曲时刻，pageStart 和 pageEnd 是当前页的起止时刻。用 t 减去 pageStart 得到页内已经过的时间，再除以整页时长 pageEnd − pageStart，得到页内进度 p。</p><p class="system-proof">扫描线的纵坐标 y 以页顶为 0、页底为 1。向下扫时，y 随 p 从 0 增到 1，所以取 y = p。向上扫时，y 从 1 降到 0，所以取 y = 1 − p。</p><pre><code>p = (t − pageStart) / (pageEnd − pageStart)
+y = p  or  1 − p</code></pre><p class="system-source"><span>实现与回归</span> <code>ScanPageUtils.h</code> · <code>scanline_tempo_test.cpp</code> · <code>ScanLineInput.cpp</code></p></div></div><details class="source-sample" id="source-scan-pages"><summary><span><strong>二分查找当前页并计算扫描线高度</strong><span class="source-location" dir="ltr">engine/src/game/chart/ScanPageUtils.h · L127–145</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>inline int scanPageIndexFor(const std::vector&lt;ScanPageInfo&gt;&amp; pages, double t) {
+    if (pages.empty() || t &lt;= pages.front().startTime) return 0;
+    int lo = 0, hi = (int)pages.size() - 1;
+    if (t &gt;= pages.back().startTime) return hi;
+    while (lo + 1 &lt; hi) {
+        const int mid = (lo + hi) / 2;
+        if (pages[mid].startTime &lt;= t) lo = mid; else hi = mid;
+    }
+    return lo;
+}
+
+// The scan line's height on page `p` at time `t` (0 = top, 1 = bottom; a
+// page going up starts at the bottom). Clamped to the page.
+inline float scanPageY(const ScanPageInfo&amp; p, double t) {
+    if (p.duration &lt;= 1e-6) return 0.f;
+    double u = (t - p.startTime) / p.duration;
+    u = u &lt; 0.0 ? 0.0 : (u &gt; 1.0 ? 1.0 : u);
+    return p.goingUp ? (float)(1.0 - u) : (float)u;
+}</code></pre></details></section>
+    </article>
+  </main>
+</body>
+</html>

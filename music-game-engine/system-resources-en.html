@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Keep note timing and order when charts are saved and reopened, and protect the last successful save.">
+  <title>Assets and serialization · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="system-resources.html">
+  <link rel="alternate" hreflang="en" href="system-resources-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="./#system-resources">Back to engine systems</a>
+    <nav class="languages" aria-label="Page language"><a lang="zh-CN" hreflang="zh-CN" href="system-resources.html">中文</a><a lang="en" hreflang="en" href="system-resources-en.html" aria-current="page">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+    <article class="detail-page system-detail" id="system-resources" aria-labelledby="title-resources">
+      <h1 id="title-resources">Assets and serialization</h1>
+      <p class="system-lead">Keep note timing and order when charts are saved and reopened, and protect the last successful save.</p>
+<section class="system-topic" id="topic-hold-precision" aria-labelledby="heading-hold-precision"><h2 id="heading-hold-precision">Round-trip precision for hold times</h2><div class="topic-body"><div><p>When saving a chart, the editor writes the hold&#x27;s binary floating-point duration as decimal text. At six significant digits, 6.796875 s rounds to 6.79688 s. When the chart reopens, the editor reads the saved start time and duration as floats and adds them to find the end time. Rounding the duration during saving can therefore shift when the hold ends.</p><p>The tail is the end of the hold ribbon. A waypoint tells the player which lane to reach and how many seconds after the start to reach it. If the saved duration is too short to reach the last waypoint, the loader moves that waypoint back to the tail.</p><p>Before writing the file, the editor still has the original end time and waypoint times to compare against. It reads the proposed text back as a float to see what reopening the chart would produce. It writes that text only if both conditions below hold. If either fails, it tries another representation.</p><ol><li>The hold ends at the same time. The original start plus the parsed duration must equal the end time before saving.</li><li>The last waypoint stays within the hold. The parsed duration must be at least as long as the time from the start to the last waypoint.</li></ol></div><div class="system-evidence"><pre><code>start + parsedDuration == loadedEnd
+parsedDuration ≥ lastWaypointOffset</code></pre><table class="system-table"><caption>Hold-duration round-trip test</caption><thead><tr><th scope="col">Field</th><th scope="col">Example</th><th scope="col">Meaning</th></tr></thead><tbody><tr><th scope="row">Start time</th><td>45.117188 s</td><td>Start time recorded in the chart</td></tr><tr><th scope="row">Original duration</th><td>6.796875 s</td><td>The hold ends at 51.9140625 s</td></tr><tr><th scope="row">Duration rounded to six significant digits</th><td>6.79688 s</td><td>The end shifts to about 51.9140663 s</td></tr><tr><th scope="row">Time of the last waypoint from the start</th><td>6.796875 s</td><td>The saved duration must be at least this long</td></tr></tbody></table><p class="system-source"><span>Implementation</span> <code>ChartSerializer.cpp</code> · <code>ChartImport.cpp</code> · <code>ChartLoader.cpp</code></p></div></div><details class="source-sample" id="source-hold-precision"><summary><span><strong>Serializing a hold duration that reproduces its end time</strong><span class="source-location" dir="ltr">engine/src/editor/ChartSerializer.cpp · L69–98</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>static void writeNoteDuration(std::ostream&amp; f, float t, float dur, float minD) {
+    const float end = t + dur;
+    char buf[48];
+    auto tryText = [&amp;](double x, int precision) {
+        const auto r = std::to_chars(buf, buf + sizeof buf, x, std::chars_format::general, precision);
+        if (r.ec != std::errc()) return false;
+        const float d = std::strtof(std::string(buf, r.ptr).c_str(), nullptr);
+        if (!(t + d == end &amp;&amp; d &gt;= minD)) return false;
+        f.write(buf, r.ptr - buf);
+        return true;
+    };
+    if (tryText(dur, 6)) return;
+    if (dur &gt; 0.f &amp;&amp; std::isfinite(dur)) {
+        // The durations that rebuild `end` form an interval of floats; for
+        // d &gt;= 0 the bit patterns are ordered like the values.
+        auto same = [&amp;](uint32_t bits) { return t + std::bit_cast&lt;float&gt;(bits) == end; };
+        const uint32_t b0 = std::bit_cast&lt;uint32_t&gt;(dur);
+        uint32_t lo = 0, hi = b0;                  // lowest bits with the same end
+        while (lo &lt; hi) { const uint32_t m = lo + (hi - lo) / 2; if (same(m)) hi = m; else lo = m + 1; }
+        const uint32_t loBits = lo;
+        lo = b0; hi = 0x7F7FFFFFu;                 // highest finite bits with the same end
+        while (lo &lt; hi) { const uint32_t m = lo + (hi - lo + 1) / 2; if (same(m)) lo = m; else hi = m - 1; }
+        const float cands[] = {std::bit_cast&lt;float&gt;(loBits), std::bit_cast&lt;float&gt;(lo), dur,
+                               std::bit_cast&lt;float&gt;(loBits + (lo - loBits) / 2)};
+        for (int p = 1; p &lt;= 9; ++p)
+            for (float x : cands)
+                if (tryText(x, p)) return;
+    }
+    writeExactFloat(f, dur);
+}</code></pre></details></section>
+<section class="system-topic" id="topic-stable-chart" aria-labelledby="heading-stable-chart"><h2 id="heading-stable-chart">Stable ordering for simultaneous notes</h2><div class="topic-body"><div><p>A tap and a flick can share a beat. When saving the chart, the editor sorts notes from earliest to latest and keeps the existing order of notes that share a time. This is called a stable sort.</p></div><div class="system-evidence"><p class="system-proof">Suppose the chart has a lane 1 tap and a lane 4 flick at 10 s. The author adds a lane 6 tap at the same time. The editor appends it after the existing entries. All three times are equal, so a stable sort saves the lane 1 tap, lane 4 flick and lane 6 tap in that order. This is their order in the file. All three have the same target hit time of 10 s.</p><pre><code>t = 10.000 s
+[tap L1, flick L4] + tap L6
+→ [tap L1, flick L4, tap L6]</code></pre><p class="system-source"><span>Implementation</span> <code>SongEditor.cpp</code></p></div></div><details class="source-sample" id="source-stable-chart"><summary><span><strong>Stable sorting by note time on chart export</strong><span class="source-location" dir="ltr">engine/src/ui/SongEditor.cpp · L8427–8428</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>std::stable_sort(chart.notes.begin(), chart.notes.end(),
+                 [](const NoteEvent&amp; a, const NoteEvent&amp; b) { return a.time &lt; b.time; });</code></pre></details></section>
+<section class="system-topic" id="topic-atomic-save" aria-labelledby="heading-atomic-save"><h2 id="heading-atomic-save">Atomic saves and recovery after a failed write</h2><div class="topic-body"><div><p>If the editor writes changes directly to the existing chart file and the write fails partway through, only a partial file may remain in place of the last complete version. The editor writes a .tmp~ sibling, flushes it and replaces the destination only after that succeeds. A save failure is reported for the affected difficulty, which stays dirty so the author can retry the edit.</p></div><div class="system-evidence"><p class="system-proof">The regression occupies the temporary path with a directory to force a write failure and compares the original chart byte for byte. Releasing that path allows the pending edit to be saved. A separate unreadable-chart case writes recovered edits to a .recovered.json sibling so the original can be inspected.</p><pre><code>chart.json.tmp~  →  flush  →  chart.json</code></pre><p class="system-source"><span>Implementation and regressions</span> <code>fileutil::writeFileAtomic</code> · <code>FileUtil.h</code> · <code>chart_roundtrip_test.cpp</code></p></div></div><details class="source-sample" id="source-atomic-save"><summary><span><strong>Writing, flushing and renaming the temporary file</strong><span class="source-location" dir="ltr">engine/src/core/FileUtil.h · L18–53</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>inline bool writeFileAtomic(const std::filesystem::path&amp; path,
+                            std::string_view data,
+                            std::string* err = nullptr) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (path.has_parent_path())
+        fs::create_directories(path.parent_path(), ec);
+
+    fs::path tmp = path;
+    tmp += ".tmp~";
+    {
+        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        if (!f) {
+            if (err) *err = "cannot open " + tmp.string() + " for writing";
+            return false;
+        }
+        f.write(data.data(), (std::streamsize)data.size());
+        f.flush();
+        if (!f) {
+            if (err) *err = "write failed: " + tmp.string();
+            f.close();
+            fs::remove(tmp, ec);
+            return false;
+        }
+    }
+    // std::filesystem::rename replaces an existing target on every
+    // platform we build for (MSVC implements it with MOVEFILE_REPLACE_EXISTING).
+    fs::rename(tmp, path, ec);
+    if (ec) {
+        if (err) *err = "rename failed: " + ec.message();
+        std::error_code ec2;
+        fs::remove(tmp, ec2);
+        return false;
+    }
+    return true;
+}</code></pre></details></section>
+    </article>
+  </main>
+</body>
+</html>

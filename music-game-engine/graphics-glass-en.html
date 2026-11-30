@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="In Drop 3D on Android, the track pattern is visible through glass notes.">
+  <title>Screen-space refraction · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="graphics-glass.html">
+  <link rel="alternate" hreflang="en" href="graphics-glass-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+  <script defer src="showcase-gallery.js?v=2ab5dbcef0e6"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="./#glass">Back to graphics engineering</a>
+    <nav class="languages" aria-label="Page language"><a lang="zh-CN" hreflang="zh-CN" href="graphics-glass.html">中文</a><a lang="en" hreflang="en" href="graphics-glass-en.html" aria-current="page">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+<div class="detail-page"><article class="render-study" id="glass"><h1>Screen-space refraction</h1><div class="render-study-layout"><div class="render-study-media"><figure><a class="full-frame" href="assets/glass-after.webp" aria-label="View full image · Drop 3D · Track pattern seen through glass notes"><img src="assets/preview/glass-after-448.webp" srcset="assets/preview/glass-after-448.webp 448w, assets/preview/glass-after-768.webp 768w, assets/preview/glass-after-1152.webp 1152w" sizes="auto, (max-width: 850px) 100vw, 580px" loading="lazy" width="1280" height="720" decoding="async" alt=""></a><figcaption>Drop 3D · Track pattern seen through glass notes</figcaption></figure><div class="glass-pair"><figure><a class="full-frame" href="assets/glass-note-before.webp" aria-label="View full image · The opaque note covers the checkerboard beneath it."><img src="assets/preview/glass-note-before-428.webp" loading="lazy" width="428" height="136" decoding="async" alt=""></a><figcaption>The opaque note covers the checkerboard beneath it.</figcaption></figure><figure><a class="full-frame" href="assets/glass-note-after.webp" aria-label="View full image · The glass note shifts the checkerboard seen through it."><img src="assets/preview/glass-note-after-428.webp" loading="lazy" width="428" height="136" decoding="async" alt=""></a><figcaption>The glass note shifts the checkerboard seen through it.</figcaption></figure></div></div><div class="render-study-copy"><p>In Drop 3D on Android, the track pattern is visible through glass notes.</p><dl class="tech-points"><div><dt>Standard · Translucent blending</dt> <dd>The engine uses the material’s transmission weight to set the opacity of a glass note, then blends the note color with the background already drawn at the same pixel. A higher weight makes the track pattern easier to see, with its grid lines still in their original positions.</dd></div><div><dt>High · Screen-space refraction</dt> <dd>The engine first draws opaque and cutout surfaces, then saves the visible color and linear depth in a snapshot. Halving the width and height cuts the pixel count to about a quarter of the original scene, reducing GPU memory use and writes each frame. Each 2 × 2 block supplies its average color and farthest valid depth. When glass rests against the track, that depth makes the shader less likely to mistake the track for a surface in front of the ray’s exit point.</dd><dd>When drawing glass, the shader calculates the refraction direction from the view direction, surface normal, and index of refraction, then steps along the ray. It projects each sample point onto the screen and compares its depth with the snapshot at the same position. Once it brackets a surface crossing, it narrows the interval by bisection and samples the snapshot’s color at the resulting hit. This shifts the track pattern seen through the glass.</dd><dd>Rougher glass samples a blurrier level of the snapshot. If the ray leaves the screen or the snapshot is unavailable, the shader samples the environment map.</dd></div></dl></div></div><div class="study-comparison"><section id="glass-comparison" aria-labelledby="glass-comparison-title" data-gallery-selection="glass-shot"><div class="gallery-heading"><h2 id="glass-comparison-title">Galaxy S21 comparison</h2><div class="gallery-controls" hidden><button type="button" data-step="-1" aria-label="Previous screenshot" aria-controls="glass-comparison-track"><i aria-hidden="true"></i></button><span class="gallery-count">1 / 3</span><button type="button" data-step="1" aria-label="Next screenshot" aria-controls="glass-comparison-track"><i aria-hidden="true"></i></button></div></div><div id="glass-comparison-track"><figure class="gallery-slide" data-screen="comparison-glass-off"><a class="gallery-image full-frame" href="assets/comparison-glass-off.webp" draggable="false" aria-label="View full image · Off"><img src="assets/preview/comparison-glass-off-448.webp" srcset="assets/preview/comparison-glass-off-448.webp 448w, assets/preview/comparison-glass-off-768.webp 768w, assets/preview/comparison-glass-off-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="Opaque notes cover the checkerboard"></a><figcaption><strong>Off</strong><span>Opaque notes cover the checkerboard</span></figcaption></figure><figure class="gallery-slide" data-screen="comparison-glass-standard" hidden><a class="gallery-image full-frame" href="assets/comparison-glass-standard.webp" draggable="false" aria-label="View full image · Standard"><template><img src="assets/preview/comparison-glass-standard-448.webp" srcset="assets/preview/comparison-glass-standard-448.webp 448w, assets/preview/comparison-glass-standard-768.webp 768w, assets/preview/comparison-glass-standard-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="The checkerboard shows through in place"></template></a><figcaption><strong>Standard</strong><span>The checkerboard shows through in place</span></figcaption></figure><figure class="gallery-slide" data-screen="comparison-glass-high" hidden><a class="gallery-image full-frame" href="assets/comparison-glass-high.webp" draggable="false" aria-label="View full image · High"><template><img src="assets/preview/comparison-glass-high-448.webp" srcset="assets/preview/comparison-glass-high-448.webp 448w, assets/preview/comparison-glass-high-768.webp 768w, assets/preview/comparison-glass-high-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="Refraction shifts the checkerboard seen through glass"></template></a><figcaption><strong>High</strong><span>Refraction shifts the checkerboard seen through glass</span></figcaption></figure></div><span class="sr-only gallery-status" role="status"></span><noscript><ul><li><a href="assets/comparison-glass-standard.webp">Standard</a></li><li><a href="assets/comparison-glass-high.webp">High</a></li></ul></noscript></section></div><details class="source-sample" id="source-glass"><summary><span><strong>High · Tracing refracted rays, refining depth hits and falling back to the environment</strong><span class="source-location" dir="ltr">shaders/surface/surface_glass.frag · L84–127</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>vec3 glassBackground(vec3 origin, vec3 direction, float roughness) {
+    vec3 environment = glassEnvironment(direction, roughness);
+    if (!mgSnapshotValid()) return environment;
+    vec2 pixel;
+    float exitDepth;
+    if (!mgSnapshotProject(origin, pixel, exitDepth)) return environment;
+    float previous = 0.0;
+    for (int i = 1; i &lt;= MG_GLASS_STEPS; ++i) {
+        float f = float(i) / float(MG_GLASS_STEPS);
+        float s = MG_GLASS_MAX_DISTANCE * f * f;
+        vec3 p = origin + direction * s;
+        float rayDepth;
+        if (!mgSnapshotProject(p, pixel, rayDepth) || !mgSnapshotInView(pixel)) return environment;
+        float sceneDepth = mgSnapshotDepthAt(pixel);
+        if (rayDepth &lt; sceneDepth) {
+            previous = s;
+            continue;
+        }
+        // Behind a surface: a hit when only just behind it (a tolerance of
+        // the step length) and the surface is not in front of the exit point.
+        float tolerance = max(0.05, 1.5 * (s - previous));
+        if (sceneDepth &lt; exitDepth - 1e-3 || rayDepth - sceneDepth &gt; tolerance) return environment;
+        float lo = previous, hi = s;
+        for (int k = 0; k &lt; MG_GLASS_REFINE; ++k) {
+            float mid = 0.5 * (lo + hi);
+            vec2 midPixel;
+            float midDepth;
+            mgSnapshotProject(origin + direction * mid, midPixel, midDepth);
+            if (midDepth &lt; mgSnapshotDepthAt(midPixel)) lo = mid;
+            else hi = mid;
+        }
+        vec3 hit = origin + direction * hi;
+        mgSnapshotProject(hit, pixel, rayDepth);
+        return mix(environment, glassSnapshot(pixel, hit, hi, roughness), mgSnapshotEdgeWeight(pixel));
+    }
+    // In front of everything to the end: what is drawn at infinity along the
+    // ray, if anything (the stage's background has no depth).
+    vec3 far = origin + direction * 1e4;
+    float farDepth;
+    if (!mgSnapshotProject(far, pixel, farDepth) || !mgSnapshotInView(pixel) ||
+        mgSnapshotDepthAt(pixel) &lt; MG_NO_SURFACE)
+        return environment;
+    return mix(environment, textureLod(mgSnapshotColor, mgSnapshotUv(pixel), 0.0).rgb, mgSnapshotEdgeWeight(pixel));
+}</code></pre></details></article></div>
+  </main>
+</body>
+</html>

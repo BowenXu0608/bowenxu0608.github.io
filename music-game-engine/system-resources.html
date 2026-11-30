@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="保存和重开谱面时，保留音符的时间、顺序和上一次成功写入的文件。">
+  <title>资源与序列化 · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="system-resources.html">
+  <link rel="alternate" hreflang="en" href="system-resources-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="zh.html#system-resources">返回八个引擎系统</a>
+    <nav class="languages" aria-label="页面语言"><a lang="zh-CN" hreflang="zh-CN" href="system-resources.html" aria-current="page">中文</a><a lang="en" hreflang="en" href="system-resources-en.html">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+    <article class="detail-page system-detail" id="system-resources" aria-labelledby="title-resources">
+      <h1 id="title-resources">资源与序列化 <span class="term" lang="en">（Assets &amp; Serialization）</span></h1>
+      <p class="system-lead">保存和重开谱面时，保留音符的时间、顺序和上一次成功写入的文件。</p>
+<section class="system-topic" id="topic-hold-precision" aria-labelledby="heading-hold-precision"><h2 id="heading-hold-precision">长按时间的往返精度（floating-point round trip）</h2><div class="topic-body"><div><p>保存谱面时，编辑器要把内存里的二进制浮点时长写成十进制文本。如果只保留六位有效数字，6.796875 秒就会被舍入成 6.79688 秒。重新打开时，编辑器把文件里的起点和时长读成浮点数，再相加算出结束时刻。保存时的舍入因此可能改变长按结束的时间。</p><p>长按条结束的位置叫尾端。跨轨长按的路点记录从按下算起第几秒应滑到哪条轨道。如果读回的时长比到达最后一个路点所需的时间还短，加载器就会把这个路点提前到尾端。</p><p>在写入文件前，编辑器还保留着原来的结束时刻和路点时间，可以用它们做比较。它先把候选文本读回浮点数，预演下次打开时的计算。只有下面两个条件同时成立，才写入这串文本。有一项不成立，就尝试另一种写法。</p><ol><li>长按的结束时刻保持一致。原起点加上读回的时长，必须等于保存前的结束时刻。</li><li>最后一个路点仍在长按范围内。读回的时长必须大于或等于从起点到最后一个路点的时间。</li></ol></div><div class="system-evidence"><pre><code>start + parsedDuration == loadedEnd
+parsedDuration ≥ lastWaypointOffset</code></pre><table class="system-table"><caption>长按时长往返测试（round-trip test）</caption><thead><tr><th scope="col">字段</th><th scope="col">示例值</th><th scope="col">含义</th></tr></thead><tbody><tr><th scope="row">起始时刻</th><td>45.117188 s</td><td>谱面记录的开始时刻</td></tr><tr><th scope="row">原时长</th><td>6.796875 s</td><td>尾端为 51.9140625 s</td></tr><tr><th scope="row">时长舍入到六位有效数字</th><td>6.79688 s</td><td>尾端移至约 51.9140663 s</td></tr><tr><th scope="row">最后一个路点的偏移</th><td>6.796875 s</td><td>保存的时长至少要达到这个值</td></tr></tbody></table><p class="system-source"><span>实现</span> <code>ChartSerializer.cpp</code> · <code>ChartImport.cpp</code> · <code>ChartLoader.cpp</code></p></div></div><details class="source-sample" id="source-hold-precision"><summary><span><strong>写入后可还原原始结束时刻的长按时长</strong><span class="source-location" dir="ltr">engine/src/editor/ChartSerializer.cpp · L69–98</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>static void writeNoteDuration(std::ostream&amp; f, float t, float dur, float minD) {
+    const float end = t + dur;
+    char buf[48];
+    auto tryText = [&amp;](double x, int precision) {
+        const auto r = std::to_chars(buf, buf + sizeof buf, x, std::chars_format::general, precision);
+        if (r.ec != std::errc()) return false;
+        const float d = std::strtof(std::string(buf, r.ptr).c_str(), nullptr);
+        if (!(t + d == end &amp;&amp; d &gt;= minD)) return false;
+        f.write(buf, r.ptr - buf);
+        return true;
+    };
+    if (tryText(dur, 6)) return;
+    if (dur &gt; 0.f &amp;&amp; std::isfinite(dur)) {
+        // The durations that rebuild `end` form an interval of floats; for
+        // d &gt;= 0 the bit patterns are ordered like the values.
+        auto same = [&amp;](uint32_t bits) { return t + std::bit_cast&lt;float&gt;(bits) == end; };
+        const uint32_t b0 = std::bit_cast&lt;uint32_t&gt;(dur);
+        uint32_t lo = 0, hi = b0;                  // lowest bits with the same end
+        while (lo &lt; hi) { const uint32_t m = lo + (hi - lo) / 2; if (same(m)) hi = m; else lo = m + 1; }
+        const uint32_t loBits = lo;
+        lo = b0; hi = 0x7F7FFFFFu;                 // highest finite bits with the same end
+        while (lo &lt; hi) { const uint32_t m = lo + (hi - lo + 1) / 2; if (same(m)) lo = m; else hi = m - 1; }
+        const float cands[] = {std::bit_cast&lt;float&gt;(loBits), std::bit_cast&lt;float&gt;(lo), dur,
+                               std::bit_cast&lt;float&gt;(loBits + (lo - loBits) / 2)};
+        for (int p = 1; p &lt;= 9; ++p)
+            for (float x : cands)
+                if (tryText(x, p)) return;
+    }
+    writeExactFloat(f, dur);
+}</code></pre></details></section>
+<section class="system-topic" id="topic-stable-chart" aria-labelledby="heading-stable-chart"><h2 id="heading-stable-chart">同刻音符的稳定顺序（stable ordering）</h2><div class="topic-body"><div><p>同一拍可以同时放点击和滑动。保存谱面时，编辑器按时间从早到晚排列音符，时间相同的音符沿用原来的先后顺序。这叫稳定排序（stable sort）。</p></div><div class="system-evidence"><p class="system-proof">比如，第 10 秒已经有第 1 轨的点击和第 4 轨的滑动。作者又在同一时刻补上第 6 轨的点击，编辑器把它加在已有记录之后。保存时，三颗音符时间相同，稳定排序会按第 1 轨点击、第 4 轨滑动、第 6 轨点击的顺序写入。这里的先后指文件里的排列，三颗音符的目标击打时刻都是第 10 秒。</p><pre><code>t = 10.000 s
+[tap L1, flick L4] + tap L6
+→ [tap L1, flick L4, tap L6]</code></pre><p class="system-source"><span>实现</span> <code>SongEditor.cpp</code></p></div></div><details class="source-sample" id="source-stable-chart"><summary><span><strong>保存谱面时按音符时间稳定排序</strong><span class="source-location" dir="ltr">engine/src/ui/SongEditor.cpp · L8427–8428</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>std::stable_sort(chart.notes.begin(), chart.notes.end(),
+                 [](const NoteEvent&amp; a, const NoteEvent&amp; b) { return a.time &lt; b.time; });</code></pre></details></section>
+<section class="system-topic" id="topic-atomic-save" aria-labelledby="heading-atomic-save"><h2 id="heading-atomic-save">原子保存与失败重试（atomic replacement）</h2><div class="topic-body"><div><p>保存谱面修改时，如果直接把新内容写进原文件，一旦写到一半出错，原来的完整版本就可能被一份写了一半的文件取代。编辑器先在目标文件同目录写入 .tmp~ 临时文件，刷新成功后才替换目标。保存失败会反馈到对应难度，保留待保存状态，作者可以重试刚才的编辑。</p></div><div class="system-evidence"><p class="system-proof">测试用目录占住临时文件的路径，主动触发写入失败，随后按字节比较原谱面。解除阻塞后再次保存，可写回之前的修改。另有读入失败用例把恢复内容写到旁边的 .recovered.json，保留有问题的源文件供检查。</p><pre><code>chart.json.tmp~  →  flush  →  chart.json</code></pre><p class="system-source"><span>实现与回归</span> <code>fileutil::writeFileAtomic</code> · <code>FileUtil.h</code> · <code>chart_roundtrip_test.cpp</code></p></div></div><details class="source-sample" id="source-atomic-save"><summary><span><strong>临时文件写入、刷新与原子替换</strong><span class="source-location" dir="ltr">engine/src/core/FileUtil.h · L18–53</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>inline bool writeFileAtomic(const std::filesystem::path&amp; path,
+                            std::string_view data,
+                            std::string* err = nullptr) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (path.has_parent_path())
+        fs::create_directories(path.parent_path(), ec);
+
+    fs::path tmp = path;
+    tmp += ".tmp~";
+    {
+        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        if (!f) {
+            if (err) *err = "cannot open " + tmp.string() + " for writing";
+            return false;
+        }
+        f.write(data.data(), (std::streamsize)data.size());
+        f.flush();
+        if (!f) {
+            if (err) *err = "write failed: " + tmp.string();
+            f.close();
+            fs::remove(tmp, ec);
+            return false;
+        }
+    }
+    // std::filesystem::rename replaces an existing target on every
+    // platform we build for (MSVC implements it with MOVEFILE_REPLACE_EXISTING).
+    fs::rename(tmp, path, ec);
+    if (ec) {
+        if (err) *err = "rename failed: " + ec.message();
+        std::error_code ec2;
+        fs::remove(tmp, ec2);
+        return false;
+    }
+    return true;
+}</code></pre></details></section>
+    </article>
+  </main>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="引擎采用 Brent Burley 在 2012 年公开的 Disney 反射模型，计算光照到表面后有多少会朝镜头反射。项目参考 Disney BRDF Explorer 的 GLSL 实现，将这套模型接入 Vulkan 渲染管线，用在音符材质上。">
+  <title>Disney 2012 反射模型（BRDF） · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="graphics-brdf.html">
+  <link rel="alternate" hreflang="en" href="graphics-brdf-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+  <script defer src="showcase-gallery.js?v=2ab5dbcef0e6"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="zh.html#brdf">返回图形学实现</a>
+    <nav class="languages" aria-label="页面语言"><a lang="zh-CN" hreflang="zh-CN" href="graphics-brdf.html" aria-current="page">中文</a><a lang="en" hreflang="en" href="graphics-brdf-en.html">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+<div class="detail-page"><article class="render-study" id="brdf"><h1>Disney 2012 反射模型（BRDF）</h1><div class="render-study-layout"><div class="render-study-media"><figure><a class="full-frame" href="assets/lab-disney.webp" aria-label="查看原图 · Drop 3D · Disney 材质的游戏画面"><img src="assets/preview/lab-disney-448.webp" srcset="assets/preview/lab-disney-448.webp 448w, assets/preview/lab-disney-768.webp 768w, assets/preview/lab-disney-1152.webp 1152w" sizes="auto, (max-width: 850px) 100vw, 580px" loading="lazy" width="1280" height="720" decoding="async" alt=""></a><figcaption>Drop 3D · Disney 材质的游戏画面</figcaption></figure></div><div class="render-study-copy"><p>引擎采用 Brent Burley 在 2012 年公开的 Disney 反射模型，计算光照到表面后有多少会朝镜头反射。项目参考 Disney BRDF Explorer 的 GLSL 实现，将这套模型接入 Vulkan 渲染管线，用在音符材质上。</p><dl class="tech-points"><div><dt>沿用的反射公式</dt> <dd>舞台的主光、点光源和聚光灯都使用这套公式。漫反射决定底色如何受光。粗糙度越低，镜面高光越集中。GTR2 镜面项用于计算各向异性高光，也就是高光沿表面的不同方向可以有不同的宽度。以拉丝金属为例，高光顺着拉丝方向铺得更宽，横过来更窄。作者调整拉丝方向时，拉长的高光也会随之转动。织物光泽在斜着看表面时更明显。GTR1 清漆项再叠一层高光，强度和锐度可独立调节。</dd></div><div><dt>实时着色调整</dt> <dd>对以 sRGB 编码的基础颜色，引擎先把红、绿、蓝三个通道分别转为线性值，再将得到的线性 RGB 传入反射函数。材质关闭织物光泽或清漆时，着色器跳过对应的计算。</dd></div><div><dt>环境反射</dt> <dd>计算周围环境的反光时，引擎采样预过滤的环境贴图，并偏转用于采样的法线来近似拉丝反射，控制实时采样开销。</dd></div></dl><p class="references"><a href="https://www.disneyanimation.com/publications/physically-based-shading-at-disney/">原始方法 · Brent Burley（2012）</a> · <a href="https://github.com/wdas/brdf/blob/main/src/brdfs/disney.brdf">Disney 官方 GLSL 参考实现</a></p></div></div><div class="study-comparison"><section id="brdf-comparison" aria-labelledby="brdf-comparison-title" data-gallery-selection="brdf-shot"><div class="gallery-heading"><h2 id="brdf-comparison-title">Galaxy S21 实机对照</h2><div class="gallery-controls" hidden><button type="button" data-step="-1" aria-label="上一张截图" aria-controls="brdf-comparison-track"><i aria-hidden="true"></i></button><span class="gallery-count">1 / 3</span><button type="button" data-step="1" aria-label="下一张截图" aria-controls="brdf-comparison-track"><i aria-hidden="true"></i></button></div></div><div id="brdf-comparison-track"><figure class="gallery-slide" data-screen="comparison-disney-off"><a class="gallery-image full-frame" href="assets/comparison-disney-off.webp" draggable="false" aria-label="查看原图 · 未使用"><img src="assets/preview/comparison-disney-off-448.webp" srcset="assets/preview/comparison-disney-off-448.webp 448w, assets/preview/comparison-disney-off-768.webp 768w, assets/preview/comparison-disney-off-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="标准反射模型"></a><figcaption><strong>未使用</strong><span>标准反射模型</span></figcaption></figure><figure class="gallery-slide" data-screen="comparison-disney-standard" hidden><a class="gallery-image full-frame" href="assets/comparison-disney-standard.webp" draggable="false" aria-label="查看原图 · 标准档"><template><img src="assets/preview/comparison-disney-standard-448.webp" srcset="assets/preview/comparison-disney-standard-448.webp 448w, assets/preview/comparison-disney-standard-768.webp 768w, assets/preview/comparison-disney-standard-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="Disney 材质用标准模型绘制"></template></a><figcaption><strong>标准档</strong><span>Disney 材质用标准模型绘制</span></figcaption></figure><figure class="gallery-slide" data-screen="comparison-disney-high" hidden><a class="gallery-image full-frame" href="assets/comparison-disney-high.webp" draggable="false" aria-label="查看原图 · 高画质档"><template><img src="assets/preview/comparison-disney-high-448.webp" srcset="assets/preview/comparison-disney-high-448.webp 448w, assets/preview/comparison-disney-high-768.webp 768w, assets/preview/comparison-disney-high-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="使用 Disney 2012 反射模型"></template></a><figcaption><strong>高画质档</strong><span>使用 Disney 2012 反射模型</span></figcaption></figure></div><span class="sr-only gallery-status" role="status"></span><noscript><ul><li><a href="assets/comparison-disney-standard.webp">标准档</a></li><li><a href="assets/comparison-disney-high.webp">高画质档</a></li></ul></noscript></section></div><details class="source-sample" id="source-brdf"><summary><span><strong>迪士尼反射模型中的各向异性镜面项（anisotropic specular）</strong><span class="source-location" dir="ltr">shaders/surface/disney2012_rt_v1.glsl · L115–131</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>vec3 mgDisneyBrdf(MgDisneyParams p, vec3 l, vec3 v, vec3 n, vec3 x, vec3 y) {
+    p = mgDisneyClamp(p);
+    float nl = dot(n, l), nv = dot(n, v);
+    if (nl &lt; 0.0 || nv &lt; 0.0) return vec3(0.0);
+    vec3 sum = l + v;
+    float sumSquared = dot(sum, sum);
+    if (sumSquared &lt; 1e-12) return vec3(0.0);
+    vec3 h = sum * inversesqrt(sumSquared);
+    float nh = dot(n, h), lh = dot(l, h);
+    float hx = dot(h, x), hy = dot(h, y);
+
+    float fh = mgDisneySchlickWeight(lh);
+    vec2 alpha = mgDisneyAlphas(p);
+    vec3 f = mix(mgDisneyF0(p), vec3(1.0), fh);
+    float g = mgDisneyMasking(vec3(dot(l, x), dot(l, y), nl), alpha)
+            * mgDisneyMasking(vec3(dot(v, x), dot(v, y), nv), alpha);
+    vec3 result = mgDisneyGtr2(vec3(hx, hy, nh), alpha) * g * f;</code></pre></details></article></div>
+  </main>
+</body>
+</html>

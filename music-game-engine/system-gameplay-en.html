@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Judge player input and pass the result to scoring, sound and visual effects.">
+  <title>Gameplay, judgment and feedback · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="system-gameplay.html">
+  <link rel="alternate" hreflang="en" href="system-gameplay-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="./#system-gameplay">Back to engine systems</a>
+    <nav class="languages" aria-label="Page language"><a lang="zh-CN" hreflang="zh-CN" href="system-gameplay.html">中文</a><a lang="en" hreflang="en" href="system-gameplay-en.html" aria-current="page">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+    <article class="detail-page system-detail" id="system-gameplay" aria-labelledby="title-gameplay">
+      <h1 id="title-gameplay">Gameplay, judgment and feedback</h1>
+      <p class="system-lead">Judge player input and pass the result to scoring, sound and visual effects.</p>
+<section class="system-topic" id="topic-hit-windows" aria-labelledby="heading-hit-windows"><h2 id="heading-hit-windows">Candidate selection and timing windows</h2><div class="topic-body"><div><p>Notes are sorted from earliest to latest by target time. In Drop 2D, when a finger comes down, the engine looks for a note using the press time and the lane under the touch. It compares the press time with the note&#x27;s target time and checks the lane only if the timing error is within the widest judgment window. The first note that meets both conditions is hit. Its grade depends on how early or late the press was.</p><p>Miss detection uses the same time order. Each frame, the engine starts at the front of the list to find unhit notes whose latest valid hit time has passed. It stops at the first note whose deadline has yet to pass, since the rest have the same or a later deadline.</p><p>For flick notes, the engine uses the lane where the finger first touched down and the timestamp of the swipe input to find a match. Swipes in any direction can hit. The grade depends on the difference between the swipe timestamp and the note&#x27;s target time.</p><p class="system-proof">The table uses absolute timing error, with the same thresholds for early and late hits. Each song can override the default windows and point values.</p></div><div class="system-evidence"><table class="system-table"><caption>Default tap windows and scoring</caption><thead><tr><th scope="col">Judgment</th><th scope="col">Error interval</th><th scope="col">Points</th><th scope="col">Combo</th></tr></thead><tbody><tr><th scope="row">Perfect</th><td>0–20 ms</td><td>1,000</td><td>+1</td></tr><tr><th scope="row">Good</th><td>&gt;20–60 ms</td><td>500</td><td>+1</td></tr><tr><th scope="row">Bad</th><td>&gt;60–100 ms</td><td>100</td><td>Reset</td></tr><tr><th scope="row">Miss</th><td>&gt;100 ms</td><td>0</td><td>Reset</td></tr></tbody></table><p class="system-source"><span>Implementation and regressions</span> <code>HitDetector.cpp</code> · <code>JudgmentSystem.h</code> · <code>JudgmentSetup.h</code></p></div></div><details class="source-sample" id="source-hit-windows"><summary><span><strong>Selecting and consuming one note inside the timing window</strong><span class="source-location" dir="ltr">engine/src/gameplay/HitDetector.cpp · L278–298</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>std::optional&lt;HitResult&gt; HitDetector::consumeBest(double songTime, float window,
+                                                   const NoteScoreFn&amp; score) {
+    const double adj = songTime - static_cast&lt;double&gt;(m_audioOffset);
+    auto  best      = m_activeNotes.end();
+    float bestScore = 0.f;
+    float bestDelta = 0.f;
+    for (auto it = m_activeNotes.begin(); it != m_activeNotes.end(); ++it) {
+        float timingDelta = static_cast&lt;float&gt;(it-&gt;time - adj);
+        if (timingDelta &gt; window) break;          // sorted by time: the rest are later
+        if (timingDelta &lt; -window) continue;
+        float s = score(*it, timingDelta);
+        if (s &lt; 0.f) continue;
+        if (best == m_activeNotes.end() || s &lt; bestScore) {
+            best = it; bestScore = s; bestDelta = timingDelta;
+        }
+    }
+    if (best == m_activeNotes.end()) return std::nullopt;
+    HitResult result{best-&gt;id, bestDelta, best-&gt;type};
+    m_activeNotes.erase(best);
+    return result;
+}</code></pre></details></section>
+<section class="system-topic" id="topic-hold-scoring" aria-labelledby="heading-hold-scoring"><h2 id="heading-hold-scoring">Hold paths and sustained judgment</h2><div class="topic-body"><div><p>Hitting the head associates the note with an active input. As the song clock crosses each checkpoint, the detector evaluates the required lane on the path and compares it with the finger’s current lane. If the player releases early, checkpoints that have yet to occur count as misses. The engine grades the tail separately based on the difference between the release time and the scheduled end. If the hold remains active through its scheduled end, the engine automatically awards a Perfect for the tail at that point. A 3D arc is graded when it ends. Perfect requires at least 95% coverage and mean lateral error of at most 0.6 hit-tolerance units.</p></div><div class="system-evidence"><p class="system-proof">The S21 replay injects one continuous finger movement along the 16–21 s Studio / Hard hold. Across two lane changes it records Perfect at the head and tail and passes all four checkpoints. The tail is scored at 21.000 s, before the injected release at 21.010 s.</p><p class="system-source"><span>Implementation and regressions</span> <code>HitDetector.cpp</code> · <code>Drop2DInput.cpp</code> · <code>turn_camera_test.cpp</code></p><a class="system-related" href="./#drop2d-hold">Cross-lane hold verification</a></div></div><details class="source-sample" id="source-hold-scoring"><summary><span><strong>Checking the expected lane at each due hold sample</strong><span class="source-location" dir="ltr">engine/src/gameplay/HitDetector.cpp · L606–615</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>void HitDetector::flushDueTicks(ActiveHold&amp; hold, double adj) {
+    if (hold.broken) return;
+    while (hold.nextSampleIdx &lt; hold.sampleOffsets.size()) {
+        const float tOff = hold.sampleOffsets[hold.nextSampleIdx];
+        if (adj &lt; hold.noteStartTime + tOff) break;
+        const int expected = tickLaneAt(hold, tOff);
+        m_dueTicks.push_back({hold.noteId, expected, tickPasses(hold, expected)});
+        hold.nextSampleIdx++;
+    }
+}</code></pre></details></section>
+<section class="system-topic" id="topic-score-feedback" aria-labelledby="heading-score-feedback"><h2 id="heading-score-feedback">Scoring, results and hit feedback</h2><div class="topic-body"><div><p>A sequence number identifies each judgment so the interface plays its hit feedback once across frames. The score tracker accumulates points and updates the current and best combo. You can choose separate particle effects and sounds for the head, checkpoints and tail of a hold. Active holds and arcs control their sustain loops. You can mute individual sounds in the Song Editor.</p></div><div class="system-evidence"><p class="system-proof">Accuracy is calculated independently on the results screen. The regression has 680 Perfects, 55 Goods, 9 Bads and 6 Misses across 750 judgments. Its weighted accuracy is 96.16%, rank S, while its default point total is 708,400. The Bad and Miss results break the combo.</p><pre><code>accuracy = (P + 0.7 × G + 0.3 × B) / (P + G + B + M + unjudged)</code></pre><p class="system-source"><span>Implementation and regressions</span> <code>ResultsSummary.h</code> · <code>player_screens_test.cpp</code> · <code>note_sfx_test.cpp</code></p></div></div><details class="source-sample" id="source-score-feedback"><summary><span><strong>Computing accuracy, full combo and rank from judgments</strong><span class="source-location" dir="ltr">engine/src/gameplay/ResultsSummary.h · L20–36</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>inline ResultsSummary summarizeRun(const JudgmentStats&amp; s, int unjudged) {
+    ResultsSummary r;
+    r.unjudged = unjudged &gt; 0 ? unjudged : 0;
+    r.total    = s.perfect + s.good + s.bad + s.miss + r.unjudged;
+    if (r.total &lt;= 0) return r;
+    r.accuracy   = (s.perfect + 0.7f * s.good + 0.3f * s.bad) / (float)r.total;
+    r.fullCombo  = s.bad == 0 &amp;&amp; s.miss == 0 &amp;&amp; r.unjudged == 0;
+    r.allPerfect = s.perfect == r.total;
+    const float a = r.accuracy;
+    r.rank = (r.allPerfect || a &gt;= 0.99f) ? Rank::SPlus
+           : a &gt;= 0.95f ? Rank::S
+           : a &gt;= 0.90f ? Rank::A
+           : a &gt;= 0.80f ? Rank::B
+           : a &gt;= 0.70f ? Rank::C
+                        : Rank::D;
+    return r;
+}</code></pre></details></section>
+    </article>
+  </main>
+</body>
+</html>

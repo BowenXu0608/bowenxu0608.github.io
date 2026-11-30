@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="光可以从薄材质背面进入，再从朝向玩家的一侧透出来。手机的标准和高画质都用背光近似这种透光感。背光和音符表面的反射在同一次材质着色里合成。">
+  <title>次表面材质的背光近似（subsurface backlighting） · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="graphics-scattering.html">
+  <link rel="alternate" hreflang="en" href="graphics-scattering-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+  <script defer src="showcase-gallery.js?v=2ab5dbcef0e6"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="zh.html#scattering">返回图形学实现</a>
+    <nav class="languages" aria-label="页面语言"><a lang="zh-CN" hreflang="zh-CN" href="graphics-scattering.html" aria-current="page">中文</a><a lang="en" hreflang="en" href="graphics-scattering-en.html">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+<div class="detail-page"><article class="render-study" id="scattering"><h1>次表面材质的背光近似（subsurface backlighting）</h1><div class="render-study-layout"><div class="render-study-media"><figure><a class="full-frame" href="assets/mobile-backlight-study.webp" aria-label="查看原图 · Drop 3D · 使用背光材质的音符"><img src="assets/preview/mobile-backlight-study-448.webp" srcset="assets/preview/mobile-backlight-study-448.webp 448w, assets/preview/mobile-backlight-study-768.webp 768w, assets/preview/mobile-backlight-study-1152.webp 1152w" sizes="auto, (max-width: 850px) 100vw, 580px" loading="lazy" width="1152" height="648" decoding="async" alt=""></a><figcaption>Drop 3D · 使用背光材质的音符</figcaption></figure></div><div class="render-study-copy"><p>光可以从薄材质背面进入，再从朝向玩家的一侧透出来。手机的标准和高画质都用背光近似这种透光感。背光和音符表面的反射在同一次材质着色里合成。</p><dl class="tech-points"><div><dt>估计光穿过材质的距离</dt> <dd>着色器用表面法线判断光从哪一侧照来。光从背面照来时，用材质厚度和入射角估计光穿过的距离。光线入射得越斜，或音符越厚，光穿过材质的路程就越长，透到玩家这一侧的背光也就越弱。</dd></div><div><dt>用材质控制透光外观</dt> <dd>背光随穿过距离增加而衰减。作者可以设置背光颜色、强度和衰减距离，让薄音符边缘在背向光源时也带有柔和的色彩。</dd></div></dl></div></div><div class="study-comparison"><section id="scattering-comparison" aria-labelledby="scattering-comparison-title" data-gallery-selection="scattering-shot"><div class="gallery-heading"><h2 id="scattering-comparison-title">Galaxy S21 实机对照</h2><div class="gallery-controls" hidden><button type="button" data-step="-1" aria-label="上一张截图" aria-controls="scattering-comparison-track"><i aria-hidden="true"></i></button><span class="gallery-count">1 / 2</span><button type="button" data-step="1" aria-label="下一张截图" aria-controls="scattering-comparison-track"><i aria-hidden="true"></i></button></div></div><div id="scattering-comparison-track"><figure class="gallery-slide" data-screen="comparison-backlight-off"><a class="gallery-image full-frame" href="assets/comparison-backlight-off.webp" draggable="false" aria-label="查看原图 · 关闭背光"><img src="assets/preview/comparison-backlight-off-448.webp" srcset="assets/preview/comparison-backlight-off-448.webp 448w, assets/preview/comparison-backlight-off-768.webp 768w, assets/preview/comparison-backlight-off-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="音符朝向镜头的一侧偏暗"></a><figcaption><strong>关闭背光</strong><span>音符朝向镜头的一侧偏暗</span></figcaption></figure><figure class="gallery-slide" data-screen="comparison-backlight-on" hidden><a class="gallery-image full-frame" href="assets/comparison-backlight-on.webp" draggable="false" aria-label="查看原图 · 开启背光"><template><img src="assets/preview/comparison-backlight-on-448.webp" srcset="assets/preview/comparison-backlight-on-448.webp 448w, assets/preview/comparison-backlight-on-768.webp 768w, assets/preview/comparison-backlight-on-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="背后的光透到音符表面"></template></a><figcaption><strong>开启背光</strong><span>背后的光透到音符表面</span></figcaption></figure></div><span class="sr-only gallery-status" role="status"></span><noscript><ul><li><a href="assets/comparison-backlight-on.webp">开启背光</a></li></ul></noscript></section></div><details class="source-sample" id="source-scattering"><summary><span><strong>根据表面方向和厚度估计背光穿过的距离</strong><span class="source-location" dir="ltr">shaders/surface/surface_scatter.glsl · L99–112</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>float mgScatterPath(vec3 p, vec3 ng, vec3 l) {
+    float cosine = dot(ng, l);
+    if (cosine &gt;= 0.0) return -1.0;
+    if (mgObject.displacementMin.w &gt; 0.5) {
+        // Affine: the world ray's parameter is the local one's.
+        mat4 localFromWorld = inverse(mgObject.modelFromLocal);
+        vec3 pl = (localFromWorld * vec4(p, 1.0)).xyz;
+        vec3 dl = mat3(localFromWorld) * l;
+        vec3 safe = mix(dl, vec3(1e-8), lessThan(abs(dl), vec3(1e-8)));
+        vec3 far = max((mgObject.displacementMin.xyz - pl) / safe, (mgObject.displacementMax.xyz - pl) / safe);
+        return max(min(min(far.x, far.y), far.z), 0.0);
+    }
+    return max(mgMaterial.thickness.x, 0.0) / max(-cosine, 0.05);
+}</code></pre></details><section class="author-note chapter-note" id="mobile-scattering-decision" aria-labelledby="mobile-decision-heading"><h2 id="mobile-decision-heading">手机上的散射效果（Mobile scattering）</h2><p>我在 Galaxy S21 上用同帧画面对比了开启和关闭完整屏幕空间散射（screen-space scattering）的开销。开启后，Drop 2D 每帧的 GPU 工作量约为关闭时的 3.7 倍，Drop 3D 约为 4.5 倍。因此，我在手游的标准和高画质下都采用薄表面背光（thin-surface backlighting），让薄材质在逆光下透亮。</p></section></article></div>
+  </main>
+</body>
+</html>

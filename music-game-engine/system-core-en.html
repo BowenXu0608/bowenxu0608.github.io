@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The editor and player share a song clock to keep visuals, music and judgment aligned with the chart.">
+  <title>Core runtime · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="system-core.html">
+  <link rel="alternate" hreflang="en" href="system-core-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="./#system-core">Back to engine systems</a>
+    <nav class="languages" aria-label="Page language"><a lang="zh-CN" hreflang="zh-CN" href="system-core.html">中文</a><a lang="en" hreflang="en" href="system-core-en.html" aria-current="page">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+    <article class="detail-page system-detail" id="system-core" aria-labelledby="title-core">
+      <h1 id="title-core">Core runtime</h1>
+      <p class="system-lead">The editor and player share a song clock to keep visuals, music and judgment aligned with the chart.</p>
+<section class="system-topic" id="topic-song-offset" aria-labelledby="heading-song-offset"><h2 id="heading-song-offset">Chart time and song offset</h2><div class="topic-body"><div><p>The waveform is indexed in music-file time. Notes, tempo changes and scan pages are indexed in chart time. The editor and both players share the forward and inverse conversions. A run starts at the earlier of minus the lead-in and minus the song offset, so audio can start before the first chart beat.</p></div><div class="system-evidence"><p class="system-proof">With a +0.10 s offset, audio starts at chart time −0.10 s. The offset regression places the music cursor at 1.10 s and obtains a Perfect on a note charted at 1.00 s. This exercises the sign convention all the way through judgment.</p><pre><code>chartTime = musicTime − songOffset
+musicTime = chartTime + songOffset</code></pre><p class="system-source"><span>Implementation and regressions</span> <code>SongClock.h</code> · <code>songclock::chartTime</code> · <code>audio_offset_test.cpp</code></p></div></div><details class="source-sample" id="source-song-offset"><summary><span><strong>Converting music and chart time and scheduling the lead-in</strong><span class="source-location" dir="ltr">engine/src/game/SongClock.h · L18–30</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>inline double chartTime(double musicSec, double offset) { return musicSec - offset; }
+inline double musicTime(double chartSec, double offset) { return chartSec + offset; }
+
+// The chart time at which the music starts playing from its beginning.
+inline double musicStartsAt(double offset) { return -offset; }
+
+// Where a run's clock starts: `leadIn` seconds before the chart's time 0 (the
+// notes scroll in), and never after the music's start.
+inline double runStart(double leadIn, double offset) { return std::min(-leadIn, musicStartsAt(offset)); }
+
+// The lead-in is over and the music starts this frame: the clock reached the
+// music's start.
+inline bool musicDue(double chartNow, double offset) { return chartNow &gt;= musicStartsAt(offset); }</code></pre></details></section>
+<section class="system-topic" id="topic-clock-sync" aria-labelledby="heading-clock-sync"><h2 id="heading-clock-sync">Audio output latency and clock correction</h2><div class="topic-body"><div><p>On Android the write cursor can run ahead of the speaker. AAudio timestamps estimate how many written frames have yet to play. The first valid estimate is adopted immediately, then new samples receive 5% weight. This reduces how much a single noisy measurement can shift note positions and judgment timing. If the actual latency suddenly increases, the estimate stays too low for a while and notes can reach the judgment line before the beat is heard. The chart clock predicts one frame ahead and corrects 10% of the difference to the audio target. Errors above 50 ms trigger a snap, subject to a monotonic floor.</p></div><div class="system-evidence"><pre><code>T = audioCursor − outputLatency − songOffset
+P = previous + dt
+next = max(previous, |T − P| &gt; 0.050 ? T : P + 0.1 × (T − P))</code></pre><table class="system-table"><caption>Android clock correction examples (seconds)</caption><thead><tr><th scope="col">Audio target T</th><th scope="col">Prediction error</th><th scope="col">Output chart time</th></tr></thead><tbody><tr><th scope="row">1.010 s</th><td>+10 ms</td><td>1.001 s · 10% correction</td></tr><tr><th scope="row">1.080 s</th><td>+80 ms</td><td>1.080 s · snap to target</td></tr><tr><th scope="row">0.920 s</th><td>−80 ms</td><td>0.984 s · keep previous time</td></tr></tbody></table><p class="system-source"><span>Implementation and regressions</span> <code>AndroidEngine.cpp</code> · <code>AudioEngine.cpp</code> · <code>SongClock.h</code></p></div></div><details class="source-sample" id="source-clock-sync"><summary><span><strong>Smoothing output latency and correcting the monotonic song clock</strong><span class="source-location" dir="ltr">engine/src/android/AndroidEngine.cpp · L802–819</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>const double measured = m_audio.measuredOutputLatencySeconds();
+if (measured &gt; 0.0) {
+    if (m_latencySamples == 0)
+        LOGI("Audio latency measured: %.1f ms (buffer estimate %.1f ms)",
+             measured * 1000.0, m_audioOutputLatency * 1000.0);
+    m_audioOutputLatency = m_latencySamples++ == 0 ? measured
+                         : m_audioOutputLatency * 0.95 + measured * 0.05;
+}
+// The cursor moves in audio-buffer steps: run the clock on the
+// frame time and pull it a tenth of the way to the cursor each
+// frame, never backwards; a jump over 50 ms (resume, seek) snaps.
+// Chart time: the music's audible place minus the song's Audio
+// offset (songclock, as on the desktop).
+const double target = songclock::chartTime(dspPos - m_audioOutputLatency, m_gameplayConfig.audioOffset);
+double t = m_clock.songTime() + dt;
+const double err = target - t;
+t = std::abs(err) &gt; 0.05 ? target : t + err * 0.1;
+m_clock.setSongTime(std::max(t, m_clock.songTime()));</code></pre></details></section>
+<section class="system-topic" id="topic-update-order" aria-labelledby="heading-update-order"><h2 id="heading-update-order">Main loop and scene updates</h2><div class="topic-body"><div><p>The main loop polls window events, updates the song clock, then processes gesture timeouts, hold samples and overdue notes. The active mode advances before drawing.</p><p>Hit detection (checking whether the player&#x27;s input matches the note&#x27;s timing and position) and note positioning use the same song clock. A note reaches its judgment position at its scheduled hit time.</p><p>On pause, the music and song clock stop at their current positions, and the engine clears the touches tracked by the current mode. When play resumes, the music and clock continue from where they paused.</p><p>On retry, the engine stops the current audio, resets the score and judgments, and clears the last attempt&#x27;s holds and touches. The song clock returns to the start of the lead-in. The music plays from the beginning at the time set by the song offset.</p></div><div class="system-evidence"><p class="system-proof">Each frame, Circle reads the disk&#x27;s rotation keyframes at the current song time and applies the resulting angle to all rings. If a lane starts at 30° and the disk turns by 20°, a note in that lane is drawn at 50°. To identify the tapped lane, the engine subtracts that same 20° from the touch angle around the disk centre, recovering 30°.</p><pre><code>drawAngle = baseAngle + diskRotation
+localTouchAngle = touchAngle − diskRotation</code></pre><p class="system-source"><span>Implementation</span> <code>CircleRenderer.cpp</code> · <code>CircleSurface.cpp</code></p></div></div><details class="source-sample" id="source-update-order"><summary><span><strong>Updating ring rotation from the song clock</strong><span class="source-location" dir="ltr">engine/src/game/modes/CircleRenderer.cpp · L381–388</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>m_songTime = songTime;
+
+// Whole-disk rotation drives every ring uniformly so downstream code
+// (onRender, picking) keeps its `ring.currentAngle` reads and doesn't
+// need any per-ring branching.
+m_diskRotation = getCurrentRotation(m_songTime, m_rotationEvents);
+for (auto&amp; ring : m_rings)
+    ring.currentAngle = m_diskRotation;</code></pre></details></section>
+    </article>
+  </main>
+</body>
+</html>

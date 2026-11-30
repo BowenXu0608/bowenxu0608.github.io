@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Author charts on a timeline, snap notes to beats, and move or undo groups of notes in one step.">
+  <title>Editor and authoring tools · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="system-editor.html">
+  <link rel="alternate" hreflang="en" href="system-editor-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="./#system-editor">Back to engine systems</a>
+    <nav class="languages" aria-label="Page language"><a lang="zh-CN" hreflang="zh-CN" href="system-editor.html">中文</a><a lang="en" hreflang="en" href="system-editor-en.html" aria-current="page">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+    <article class="detail-page system-detail" id="system-editor" aria-labelledby="title-editor">
+      <h1 id="title-editor">Editor and authoring tools</h1>
+      <p class="system-lead">Author charts on a timeline, snap notes to beats, and move or undo groups of notes in one step.</p>
+<section class="author-note chapter-note" aria-labelledby="selection-heading"><h2 id="selection-heading">Song selection</h2><p>I took a cue from RPG Maker and built in the screens a rhythm game needs, from the title and song list through to the results. I considered letting authors design the song selection screen freely. Even laying out a song list and wiring each difficulty button to the right chart would make that one screen a project of its own. I settled on a fixed selection flow. Authors can organize song sets, pick cover art and change the theme, then get on with deciding how a passage should feel to play.</p></section><section class="system-topic" id="topic-tempo-snap" aria-labelledby="heading-tempo-snap"><h2 id="heading-tempo-snap">Beat markers and snapping</h2><div class="topic-body"><div><p>When placing or dragging a note, the editor’s Snap menu lets you choose marker snapping or grid snapping, or turn snapping off.</p><p>Marker snapping uses the beat markers saved for the current difficulty. Music analysis can generate these markers, and authors can add them by hand. The editor aligns a note’s time to the nearest marker within range and keeps the chosen time outside that range. Auto-placement also puts notes at these markers.</p><p>Grid snapping uses lines calculated from the current tempo segment’s start time, BPM and beat subdivision. The note’s time aligns to the nearest grid line. If a tempo change falls between two lines of the current grid, the start of the next segment is also a candidate. The display and snapper share the same grid rules, so a note can land exactly on a tempo change.</p></div><div class="system-evidence"><table class="system-table"><caption>Marker snapping example (markers at 2.000 s and 2.080 s, snap range 50 ms)</caption><thead><tr><th scope="col">Pointer time</th><th scope="col">Note time</th><th scope="col">How the time is chosen</th></tr></thead><tbody><tr><th scope="row">2.045 s</th><td>2.080 s</td><td>The markers are 45 ms and 35 ms away. Snap to the closer one.</td></tr><tr><th scope="row">2.150 s</th><td>2.150 s</td><td>The nearest marker is 70 ms away, outside the snap range. Keep the pointer time.</td></tr></tbody></table><p class="system-source"><span>Implementation</span> <code>SongEditorEdit.cpp</code> · <code>ChartEditOps.cpp</code></p></div></div><details class="source-sample" id="source-tempo-snap"><summary><span><strong>Snapping to the nearest grid point at a tempo boundary</strong><span class="source-location" dir="ltr">engine/src/editor/chart/ChartEditOps.cpp · L460–482</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>case SnapMode::Grid: {
+    if (division &lt;= 0) return tf;
+    size_t n = 0;
+    const chartmut::BpmSection* s = sectionsData(sections, n);
+    const double t = tf;
+    const size_t i = sectionAt(s, n, t);
+    if (s[i].bpm &lt;= 0.f) return tf;
+    const double start = s[i].time, step = gridStep(s[i], division);
+    // The nearest point of this section's own grid, kept inside the
+    // section: from its start (a late first section's grid runs back
+    // to 0 s, not past it) to its last point before the next section.
+    double k = std::round((t - start) / step);
+    if (i + 1 &lt; n) k = std::min(k, std::ceil(((double)s[i + 1].time - start) / step - 1e-6) - 1.0);
+    if (i &gt; 0) k = std::max(k, 0.0);
+    else if (start + k * step &lt; 0.0) k = std::ceil((0.0 - start) / step - 1e-6);
+    double r = std::max(0.0, start + k * step);
+    // The next section's start is a grid point too. When it starts off
+    // this grid, a time up to half a step before it can be nearer to
+    // it than to this section's last point: take the nearer of the
+    // two (a tie keeps this section's point).
+    if (i + 1 &lt; n &amp;&amp; std::fabs((double)s[i + 1].time - t) &lt; std::fabs(t - r)) r = s[i + 1].time;
+    return (float)r;
+}</code></pre></details></section>
+<section class="system-topic" id="topic-drag-history" aria-labelledby="heading-drag-history"><h2 id="heading-drag-history">Selection dragging and undo</h2><div class="topic-body"><div><p>Switch to the Select tool and hold the left mouse button on an existing note to drag it. To move a group, drag a selection box from an empty part of the timeline or Shift-click to add notes, then drag any of the selected notes.</p><p>The drag threshold is 4 px when Windows display scaling and the editor’s UI size are both at 100%. With standard settings, the editor multiplies 4 px by both scale factors. At 150% Windows display scaling and 100% editor UI size, the threshold is 6 px. Once the pointer reaches the threshold, the editor saves the selection’s initial state. A completed drag is recorded as one undo step when the mouse button is released.</p><p>The editor records where the mouse was pressed. Each frame during a drag, it reads the current pointer position, measures the displacement from that starting point and converts it to a time offset. It adds the offset to the grabbed note’s original time before applying the current snapping rules, then uses the resulting time shift for the whole selection. Recalculating from the initial time and the pointer’s actual movement each frame prevents snap errors from accumulating. Child notes travel with their parent arc.</p><figure class="topic-clip"><video controls playsinline preload="none" loading="lazy" width="660" height="242" poster="assets/preview/editor-arc-undo-640.webp" aria-label="Arc drag and undo · Windows editor capture (10 s, silent)" aria-describedby="clip-drag-history"><source src="assets/editor-arc-undo.mp4" type="video/mp4"><a href="assets/editor-arc-undo.mp4">Arc drag and undo · Windows editor capture (10 s, silent)</a></video><figcaption id="clip-drag-history"><strong>Arc drag and undo · Windows editor capture (10 s, silent)</strong> The two yellow diamonds are ArcTaps attached to the parent arc. Dragging the arc two seconds to the right changes their times in the inspector from 3 and 4 s to 5 and 6 s. One Ctrl+Z restores the arc and both taps.</figcaption></figure></div><div class="system-evidence"><p class="system-proof">The editor regression drives the gesture from press through cancellation. It checks that notes stay in place below threshold and that Escape restores both values and selection. A playback case holds the timeline still during the drag and resumes following afterwards, keeping the edited note under the pointer.</p><pre><code>editedTime = snap(initialTime + totalDragDelta)</code></pre><p class="system-source"><span>Implementation and regressions</span> <code>SongEditorEdit.cpp</code> · <code>ChartEditOps.cpp</code> · <code>chart_edit_test.cpp</code></p><a class="system-related" href="./#ai-copilot">Undo order for Copilot and manual edits</a></div></div><details class="source-sample" id="source-drag-history"><summary><span><strong>Comparing notes and committing once when a drag ends</strong><span class="source-location" dir="ltr">engine/src/ui/SongEditorEdit.cpp · L1304–1317</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>NoteDrag d = std::move(m_drag);
+m_drag = NoteDrag{};
+auto&amp; ns = notes();
+size_t changed = 0;
+for (size_t k = 0; k &lt; d.idx.size(); ++k)
+    if (chartmut::hashNote(ns[d.idx[k]]) != chartmut::hashNote(d.copies[k])) ++changed;
+if (changed == 0) return;   // let go where it started: nothing to record
+const bool scan = m_song-&gt;gameMode.type == GameModeType::ScanLine;
+if (!scan)
+    for (size_t i : d.idx)
+        if (ns[i].type == EditorNoteType::Hold) chartops::sanitizeHold(ns[i]);
+// Scan Line: the notes were placed on their pages each frame; the page
+// table follows the chart's new end (commitEdit).
+commitEdit();</code></pre></details></section>
+<section class="system-topic" id="topic-arc-paste" aria-labelledby="heading-arc-paste"><h2 id="heading-arc-paste">Clipboard paste and parent-reference remapping</h2><div class="topic-body"><div><p>An ArcTap is a tap note attached to a 3D arc. The editor finds that arc using the ArcTap’s parent reference, which stores the arc’s index in the chart’s note list. The clipboard stores relative times and indexes parents within the copied group. Paste creates the destination arc first, maps its children to that parent and checks the destination for duplicates.</p></div><div class="system-evidence"><p class="system-proof">The desktop regression pastes a parent at 10.000 s. Its children must land at 10.500 and 11.500 s and both must refer to the new parent. Pasting the same group again at the same position skips three duplicates while preserving the existing relationships.</p><pre><code>childTime = pasteTime + relativeTime
+newParent = pastedArcs[clipboardParent]</code></pre><p class="system-source"><span>Implementation and regressions</span> <code>ChartEditOps.cpp</code> · <code>chart_edit_test.cpp</code></p></div></div><details class="source-sample" id="source-arc-paste"><summary><span><strong>Restoring parent references and handling duplicate arc taps during paste</strong><span class="source-location" dir="ltr">engine/src/editor/chart/ChartEditOps.cpp · L860–901</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>// Pass 2: ArcTaps, on their pasted (or already present) arc, else attached.
+for (size_t k = 0; k &lt; clip.notes.size(); ++k) {
+    const EditorNote&amp; src = clip.notes[k];
+    if (src.type != EditorNoteType::ArcTap) continue;
+    if (!arcs) { ++r.droppedArcs; continue; }
+    EditorNote c = src;
+    c.uid = 0;
+    c.time = src.time + t;
+    const int cp = src.arcTapParent;
+    int parent = (cp &gt;= 0 &amp;&amp; cp &lt; (int)clip.notes.size() &amp;&amp; clip.notes[(size_t)cp].type == EditorNoteType::Arc)
+                     ? where[(size_t)cp] : -1;
+    const bool orphan = parent &lt; 0;
+    float x = src.arcStartX;
+    if (orphan) parent = findArcFor(notes, c.time, x, L);
+    if (opt.skipDuplicates &amp;&amp; parent &gt;= 0) {
+        int dup = -1;
+        for (size_t i = 0; i &lt; base &amp;&amp; dup &lt; 0; ++i)
+            if (notes[i].type == EditorNoteType::ArcTap &amp;&amp; notes[i].arcTapParent == parent
+                &amp;&amp; std::fabs(notes[i].time - c.time) &lt;= 0.001f)
+                dup = (int)i;
+        if (dup &gt;= 0) {
+            ++r.skippedDuplicates;
+            r.matched.push_back((size_t)dup);
+            continue;
+        }
+    }
+    if (!orphan) {
+        const auto&amp; arc = notes[(size_t)parent];
+        c.time = std::clamp(c.time, arc.time, std::max(arc.time, arc.endTime));
+        c.arcTapParent = parent;
+        notes.push_back(std::move(c));
+        continue;
+    }
+    bool spawned = false;
+    const int at = attachArcTap(notes, std::move(c), x, L, &amp;spawned);
+    if (spawned) {
+        ++r.voidArcs;
+        r.voidArcIdx.push_back((size_t)at - 1);   // pushed right before its ArcTap
+    } else {
+        ++r.reattached;
+    }
+}</code></pre></details></section>
+    </article>
+  </main>
+</body>
+</html>

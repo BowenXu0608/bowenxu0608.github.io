@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="When a song enables directional shadows, Android’s Standard and High tiers use different methods to draw note shadows on the track.">
+  <title>Shadow mapping for deformed geometry · Music Game Engine</title>
+  <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-CN" href="graphics-stage-shadows.html">
+  <link rel="alternate" hreflang="en" href="graphics-stage-shadows-en.html">
+  <link rel="stylesheet" href="showcase.css?v=822ad71925bb">
+  <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
+    .source-sample > summary {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      min-height: 44px; padding-block: .35rem; cursor: pointer; list-style: none;
+    }
+    .source-sample > summary::-webkit-details-marker { display: none; }
+    .source-sample summary > span:first-child { min-width: 0; font-size: 1rem; line-height: 1.5; }
+    .source-sample .source-location { display: block; color: var(--muted); }
+    .source-action {
+      display: inline-flex; align-items: center; gap: .55em; flex: none;
+      color: var(--teal); font-size: .85rem; font-weight: 650;
+    }
+    .source-action::after {
+      content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .source-sample[open] .source-action::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .source-sample:not([open]) .when-open, .source-sample[open] .when-closed { display: none; }
+    .source-sample summary:hover .source-action { text-decoration: underline; }
+    .author-note { max-width: 73ch; }
+    .author-note:lang(zh-CN) { max-width: 41em; }
+    .author-note p { margin-top: .7em; }
+    .origin-note { margin-top: 1.6rem; }
+    .origin-note h2 { font-size: 1.25rem; letter-spacing: normal; }
+    .chapter-note { margin-block: 1.75rem; }
+  </style>
+  <script defer src="showcase-language.js"></script>
+  <script defer src="showcase-gallery.js?v=2ab5dbcef0e6"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar"><div class="shell topbar-inner"><a class="detail-back" href="./#stage-shadows">Back to graphics engineering</a>
+    <nav class="languages" aria-label="Page language"><a lang="zh-CN" hreflang="zh-CN" href="graphics-stage-shadows.html">中文</a><a lang="en" hreflang="en" href="graphics-stage-shadows-en.html" aria-current="page">EN</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+<div class="detail-page"><article class="render-study" id="stage-shadows"><h1>Shadow mapping for deformed geometry</h1><div class="render-study-layout"><div class="render-study-media"><figure><a class="full-frame" href="assets/shadow-after.webp" aria-label="View full image · Drop 3D · Arc notes casting shadows onto the track"><img src="assets/preview/shadow-after-448.webp" srcset="assets/preview/shadow-after-448.webp 448w, assets/preview/shadow-after-768.webp 768w, assets/preview/shadow-after-1152.webp 1152w" sizes="auto, (max-width: 850px) 100vw, 580px" loading="lazy" width="1280" height="720" decoding="async" alt=""></a><figcaption>Drop 3D · Arc notes casting shadows onto the track</figcaption></figure></div><div class="render-study-copy"><p>When a song enables directional shadows, Android’s Standard and High tiers use different methods to draw note shadows on the track.</p><dl class="tech-points"><div><dt>Standard · Planar projection</dt> <dd>The engine approximates note silhouettes with simple polygons and divides arcs into a series of quads. It projects each vertex along the light direction onto the track plane, clips the polygons to the track edges and draws them as translucent dark shapes. Projecting and drawing these polygons avoids the cost of rendering a shadow map and sampling it at each pixel.</dd></div><div><dt>High · Shadow map</dt> <dd>If the track material supports shadow mapping and the device can allocate the required resources, the engine first renders the shadow map. The shadow pass uses the same vertex deformation and cutout rules as the main scene, so shadows follow the deformed notes and light passes through cutouts. When drawing the track, the shader transforms each surface point into light space and compares its depth with the depth in the shadow map. If a surface blocks the light, the shader reduces direct directional light at that point while keeping environment lighting. If the shadow map is unavailable and the track can receive shadows, the engine uses planar projection.</dd></div></dl></div></div><div class="study-comparison"><section id="stage-shadows-comparison" aria-labelledby="stage-shadows-comparison-title" data-gallery-selection="stage-shadows-shot"><div class="gallery-heading"><h2 id="stage-shadows-comparison-title">Galaxy S21 comparison</h2><div class="gallery-controls" hidden><button type="button" data-step="-1" aria-label="Previous screenshot" aria-controls="stage-shadows-comparison-track"><i aria-hidden="true"></i></button><span class="gallery-count">1 / 3</span><button type="button" data-step="1" aria-label="Next screenshot" aria-controls="stage-shadows-comparison-track"><i aria-hidden="true"></i></button></div></div><div id="stage-shadows-comparison-track"><figure class="gallery-slide" data-screen="comparison-shadows-off"><a class="gallery-image full-frame" href="assets/comparison-shadows-off.webp" draggable="false" aria-label="View full image · Off"><img src="assets/preview/comparison-shadows-off-448.webp" srcset="assets/preview/comparison-shadows-off-448.webp 448w, assets/preview/comparison-shadows-off-768.webp 768w, assets/preview/comparison-shadows-off-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="Directional shadows disabled"></a><figcaption><strong>Off</strong><span>Directional shadows disabled</span></figcaption></figure><figure class="gallery-slide" data-screen="comparison-shadows-standard" hidden><a class="gallery-image full-frame" href="assets/comparison-shadows-standard.webp" draggable="false" aria-label="View full image · Standard"><template><img src="assets/preview/comparison-shadows-standard-448.webp" srcset="assets/preview/comparison-shadows-standard-448.webp 448w, assets/preview/comparison-shadows-standard-768.webp 768w, assets/preview/comparison-shadows-standard-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="Planar projection"></template></a><figcaption><strong>Standard</strong><span>Planar projection</span></figcaption></figure><figure class="gallery-slide" data-screen="comparison-shadows-high" hidden><a class="gallery-image full-frame" href="assets/comparison-shadows-high.webp" draggable="false" aria-label="View full image · High"><template><img src="assets/preview/comparison-shadows-high-448.webp" srcset="assets/preview/comparison-shadows-high-448.webp 448w, assets/preview/comparison-shadows-high-768.webp 768w, assets/preview/comparison-shadows-high-1152.webp 1152w" sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 850px) calc(100vw - 48px), (max-width: 1040px) calc(100vw - 80px), 960px" loading="lazy" width="2400" height="1080" decoding="async" alt="Shadow map occlusion"></template></a><figcaption><strong>High</strong><span>Shadow map occlusion</span></figcaption></figure></div><span class="sr-only gallery-status" role="status"></span><noscript><ul><li><a href="assets/comparison-shadows-standard.webp">Standard</a></li><li><a href="assets/comparison-shadows-high.webp">High</a></li></ul></noscript></section></div><details class="source-sample" id="source-stage-shadows"><summary><span><strong>High · Rendering the shadow map</strong><span class="source-location" dir="ltr">engine/src/renderer/Renderer.cpp · L623–646</span></span><span class="source-action"><span class="when-closed">Show code</span><span class="when-open">Hide code</span></span></summary><pre dir="ltr"><code>void Renderer::recordShadowMap(int frame) {
+    const uint32_t size = m_shadowMap.size();
+    VkClearValue clear{};
+    clear.depthStencil = {1.f, 0};
+    VkRenderPassBeginInfo rpbi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
+    rpbi.renderPass = m_shadowMap.renderPass();
+    rpbi.framebuffer = m_shadowMap.framebuffer(frame);
+    rpbi.renderArea = {{0, 0}, {size, size}};
+    rpbi.clearValueCount = 1;
+    rpbi.pClearValues = &amp;clear;
+    vkCmdBeginRenderPass(m_currentCmd, &amp;rpbi, VK_SUBPASS_CONTENTS_INLINE);
+    const VkViewport viewport{0.f, 0.f, float(size), float(size), 0.f, 1.f};
+    const VkRect2D scissor{{0, 0}, {size, size}};
+    vkCmdSetViewport(m_currentCmd, 0, 1, &amp;viewport);
+    vkCmdSetScissor(m_currentCmd, 0, 1, &amp;scissor);
+    // Slope-scaled (in depth per texel) and a little constant; the receiver
+    // bias and the lookup's normal offset (prepareSurfaces) do the rest.
+    vkCmdSetDepthBias(m_currentCmd, 1.25f, 0.f, 1.75f);
+    m_surfaces.recordShadow(m_currentCmd, frame, m_shadowMap.renderPass(), m_programLayout.passSet(frame),
+                            m_shadowPassOffset);
+    vkCmdEndRenderPass(m_currentCmd);
+    m_shadowStats.casters = m_surfaces.castersRecorded();
+    m_gpuProfiler.mark(m_currentCmd, frame, "shadow");
+}</code></pre></details></article></div>
+  </main>
+</body>
+</html>
