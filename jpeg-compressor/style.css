@@ -98,6 +98,12 @@ h1 {
   max-width: 58ch;
 }
 
+.intro .motivation {
+  margin-top: .75rem;
+  max-width: 65ch;
+  font-size: 1rem;
+}
+
 .intro-actions {
   display: flex;
   flex-wrap: wrap;
@@ -357,4 +363,4 @@ button {
 
 button:hover { background: #e7f0eb; }
 button[aria-pressed="true"] { background: var(--teal); color: var(--surface); }
-.summary { padding-bottom: clamp(2.5rem, 6vw, 4.5rem); }
+main > section:last-child { padding-bottom: clamp(2.5rem, 6vw, 4.5rem); }
