@@ -391,17 +391,11 @@ html:has(#film-dialog[open]) { overflow: hidden; }
 .technical-card-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(14px,2vw,26px); margin-top: clamp(18px,2.7vw,36px); }
 .technical-card-grid-pair { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; margin-top: 18px; }
 .technical-card { display: block; min-width: 0; overflow: hidden; border: 1px solid var(--line); background: #edf0e9; }
-.technical-card-grid-pair .technical-card { display: flex; flex-direction: column; }
-.technical-card-grid-pair .technical-card-copy { order: -1; }
 .technical-card > img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #213937; }
 .technical-card[href^="world/"] > img { object-fit: contain; }
 .technical-card-copy { padding: clamp(14px,1.6vw,22px); }
-.technical-card h3 { font: 550 clamp(23px,2.15vw,32px)/1.12 var(--serif); }
 .technical-card p { margin-top: 8px; color: #344c4a; font-size: 16px; line-height: 1.55; }
-.technical-card:hover h3, .technical-card:focus-visible h3 { text-decoration: underline; text-underline-offset: .18em; }
 .technical-optimization { margin-top: clamp(28px,4vw,48px); }
-.technical-optimization > h2 { font: 500 clamp(29px,3.4vw,44px)/1.13 var(--serif); }
-:lang(zh-CN) .technical-card h3, :lang(zh-CN) .technical-optimization > h2 { line-height: 1.26; }
 :lang(zh-CN) .technical-card p { line-height: 1.72; }
 
 .technical-overview .challenges-section { margin-top: clamp(32px,4.8vw,60px); padding: 0; border-top: 2px solid var(--ink); }
@@ -436,3 +430,13 @@ html:has(#film-dialog[open]) { overflow: hidden; }
 @media (max-width: 540px) {
   .technical-card-grid { grid-template-columns: minmax(0,1fr); }
 }
+
+.technical-topic { margin-top: clamp(26px,4vw,50px); }
+.technical-topic > h3, .technical-topic-heading { font: 500 clamp(29px,3.4vw,44px)/1.13 var(--serif); }
+.technical-optimization .technical-topic { margin-top: clamp(18px,2.7vw,32px); }
+.technical-topic > h4 { margin: 0; font: 500 clamp(23px,2.4vw,34px)/1.18 var(--serif); }
+.technical-topic .technical-card-grid { margin-top: 16px; align-items: start; }
+.technical-card-title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; font: 550 clamp(22px,2.05vw,29px)/1.18 var(--serif); text-wrap: pretty; }
+.technical-card-title > span { flex: none; color: #315c54; font: 500 .72em/1 var(--sans); }
+.technical-card:hover .technical-card-title, .technical-card:focus-visible .technical-card-title { text-decoration: underline; text-underline-offset: .16em; }
+:lang(zh-CN) .technical-card-title { line-height: 1.3; }
