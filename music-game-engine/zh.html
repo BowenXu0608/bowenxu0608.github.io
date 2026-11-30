@@ -11,6 +11,10 @@
   <link rel="stylesheet" href="showcase.css?v=2b9a90a1d093">
   <link rel="stylesheet" href="/assets/project-return.css?v=2">
   <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
     .author-note { max-width: 73ch; }
     .author-note:lang(zh-CN) { max-width: 41em; }
     .author-note p { margin-top: .7em; }
@@ -33,6 +37,7 @@
         <div><h1 id="project-title" lang="en">Music Game Engine</h1><p class="lead">在 Windows 上编辑谱面（chart）、给音符编写材质，再把同一个项目带到 Android 上游玩。编辑器和播放器共享 C++20 玩法代码与 Vulkan 渲染器。</p></div>
         <p class="project-date">2026 年 3–11 月</p>
       </div>
+      <p class="editor-download"><a href="https://bowenxu0608.github.io/music-game-engine/downloads/MusicGameEngine-1.0.0-Windows-x64.msi" download>下载 Windows 编辑器</a><small>Windows x64 · 需要支持 Vulkan 1.2 的显卡驱动。内含离线节拍分析和 Android 安装包（APK）导出工具。</small></p>
       <section id="project-origins" class="author-note origin-note" aria-labelledby="origin-heading">
         <h2 id="origin-heading">项目缘起（Motivation）</h2>
         <p>我喜欢玩邦多利（BanG Dream! Girls Band Party!）、Arcaea 和 Cytus II，也想拿自己爱听的动漫片头曲（OP）编谱，在这些游戏里玩。商业音游的曲库受音乐授权限制，我接触过的开源编谱器又大多只支持一种玩法。于是我参考这几款游戏的规则，把几种玩法做进同一个编辑器。同一首歌，我既可以让音符沿轨道落下，也可以让音符停在画面上，等扫描线经过。</p>

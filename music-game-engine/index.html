@@ -11,6 +11,10 @@
   <link rel="stylesheet" href="showcase.css?v=2b9a90a1d093">
   <link rel="stylesheet" href="/assets/project-return.css?v=2">
   <style id="author-note-styles">
+    .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
+    .editor-download a { display: inline-block; background: var(--teal); color: #fff; padding: .6rem 1rem; border-radius: .3rem; font-weight: 650; text-decoration: none; }
+    .editor-download a:hover { text-decoration: underline; }
+    .editor-download small { color: var(--muted); }
     .author-note { max-width: 73ch; }
     .author-note:lang(zh-CN) { max-width: 41em; }
     .author-note p { margin-top: .7em; }
@@ -33,6 +37,7 @@
         <div><h1 id="project-title" lang="en">Music Game Engine</h1><p class="lead">A C++20 and Vulkan rhythm game engine. Authors build charts and materials in the Windows editor and play the same project on Android.</p></div>
         <p class="project-date">March–November 2026</p>
       </div>
+      <p class="editor-download"><a href="https://bowenxu0608.github.io/music-game-engine/downloads/MusicGameEngine-1.0.0-Windows-x64.msi" download>Download the Windows editor</a><small>Windows x64 · Vulkan 1.2 graphics driver. Includes offline beat analysis and Android APK export.</small></p>
       <section id="project-origins" class="author-note origin-note" aria-labelledby="origin-heading">
         <h2 id="origin-heading">Project motivation</h2>
         <p>I play BanG Dream! Girls Band Party!, Arcaea and Cytus II. I wanted to play some of my favorite anime opening themes in those games, too. Music licensing limits which songs a commercial game can include, and most of the open-source chart editors I found were built for one style of play. I borrowed rules from the games I liked so I could chart the same song two ways in one editor. I can send notes down lanes, or place them on a page and let a scan line come to them.</p>
