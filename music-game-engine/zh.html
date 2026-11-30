@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="zh-CN" href="zh.html">
   <link rel="alternate" hreflang="en" href="./">
-  <link rel="stylesheet" href="showcase.css?v=9c80adf26bd2">
+  <link rel="stylesheet" href="showcase.css?v=cf9fb7acf92a">
   <link rel="stylesheet" href="/assets/project-return.css?v=2">
   <style id="author-note-styles">
     .editor-download { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0; }
@@ -77,7 +77,10 @@
       </div>
     </section>
     <section id="architecture" class="chapter" aria-labelledby="systems-title">
-      <div class="section-heading"><h2 id="systems-title">八个引擎系统</h2></div>
+      <div class="section-heading systems-heading">
+        <h2 id="systems-title">八个引擎系统</h2>
+        <p class="author-note">我粗略翻过一本讲游戏引擎的书，才开始理解为什么要把引擎拆成不同的系统。起初我想照着书里的分法做。和 AI 讨论过后，我开始从这个音游引擎需要做的事出发，重新考虑该怎么分。最后定下的这八个系统，涵盖了我认为这套引擎少不了的部分。</p>
+      </div>
       <div class="systems"><article class="system" id="system-rendering" aria-labelledby="title-rendering"><h3 id="title-rendering"><a href="system-rendering.html">渲染与材质 <span class="term" lang="en">（Rendering &amp; Materials）</span></a></h3><p class="system-lead">Vulkan 渲染器让 Windows 编辑器和 Android 玩家端用同一套材质绘制游戏画面。</p><dl class="system-topics"><div id="topic-buffer-layout"><dt><a href="system-rendering.html#topic-buffer-layout">常量缓冲布局与在途帧（uniform buffers and frames in flight）</a></dt><dd>让 CPU 和着色器按同一布局读写数据，等 GPU 用完后再回收缓冲。</dd></div><div id="topic-batching-texture-sampling"><dt><a href="system-rendering.html#topic-batching-texture-sampling">绘制批处理与纹理采样（draw batching and texture sampling）</a></dt><dd>合并相邻且兼容的绘制，斜视轨道时用各向异性过滤保留贴图细节。</dd></div><div id="topic-surface-order"><dt><a href="system-rendering.html#topic-surface-order">表面排序与 HDR 合成（draw order and HDR composition）</a></dt><dd>安排透明表面的绘制顺序，并在手机 GPU 的分块内完成 HDR 显示转换。</dd></div></dl></article>
 <article class="system" id="system-resources" aria-labelledby="title-resources"><h3 id="title-resources"><a href="system-resources.html">资源与序列化 <span class="term" lang="en">（Assets &amp; Serialization）</span></a></h3><p class="system-lead">保存和重开谱面时，保留音符的时间、顺序和上一次成功写入的文件。</p><dl class="system-topics"><div id="topic-hold-precision"><dt><a href="system-resources.html#topic-hold-precision">长按时间的往返精度（floating-point round trip）</a></dt><dd>先模拟重新读入，确保保存后的长按尾端和换轨路点仍在原时刻。</dd></div><div id="topic-stable-chart"><dt><a href="system-resources.html#topic-stable-chart">同刻音符的稳定顺序（stable ordering）</a></dt><dd>按时间保存音符，同一时刻的音符沿用原来的排列顺序。</dd></div><div id="topic-atomic-save"><dt><a href="system-resources.html#topic-atomic-save">原子保存与失败重试（atomic replacement）</a></dt><dd>临时文件写完才替换原谱面，失败时保留修改供作者重试。</dd></div></dl></article>
 <article class="system" id="system-core" aria-labelledby="title-core"><h3 id="title-core"><a href="system-core.html">核心运行时 <span class="term" lang="en">（Core Runtime）</span></a></h3><p class="system-lead">编辑器和播放器共用歌曲时钟，让画面、音乐和判定按同一份谱面推进。</p><dl class="system-topics"><div id="topic-song-offset"><dt><a href="system-core.html#topic-song-offset">谱面时间与歌曲偏移（chart time and song offset）</a></dt><dd>在音频位置和谱面时间之间换算，让第一拍之前的音乐也能按时开始。</dd></div><div id="topic-clock-sync"><dt><a href="system-core.html#topic-clock-sync">音频输出延迟与时钟校正（audio latency and clock correction）</a></dt><dd>估计手机音频输出延迟，平滑校正玩法时钟，减少画面和鼓点的偏差。</dd></div><div id="topic-update-order"><dt><a href="system-core.html#topic-update-order">主循环与场景更新（main loop and scene updates）</a></dt><dd>用歌曲时钟驱动判定和绘制，并在暂停、恢复和重试时更新相应状态。</dd></div></dl></article>
