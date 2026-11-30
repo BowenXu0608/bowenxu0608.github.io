@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="编辑器和播放器共用歌曲时钟，让画面、音乐和判定按同一份谱面推进。">
+  <meta name="description" content="玩音游久了，我很在意判定和听到的节奏能不能对上。如果跟着鼓点按还是一直被判早或判晚，打击感会差很多，玩家也很难靠判定练得更准。我以音乐的播放位置为基准，按歌曲设置的偏移换算成谱面时间。Android 上还会扣掉估算的音频输出延迟，让时钟尽量贴近玩家实际听到的音乐。手机的音频游标会分段更新，我让时钟按帧推进，小偏差逐步修正，大偏差尽快对齐，减少音符移动时的跳动。画面上的音符位置和击打判定都用这一个时钟，让玩家跟着听到的节奏打时，判定能更准确地反映有没有打准。">
   <title>核心运行时 · Music Game Engine</title>
   <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="zh-CN" href="system-core.html">
@@ -49,7 +49,7 @@
   <main id="main" class="shell">
     <article class="detail-page system-detail" id="system-core" aria-labelledby="title-core">
       <h1 id="title-core">核心运行时 <span class="term" lang="en">（Core Runtime）</span></h1>
-      <p class="system-lead">编辑器和播放器共用歌曲时钟，让画面、音乐和判定按同一份谱面推进。</p>
+      <p class="system-lead">玩音游久了，我很在意判定和听到的节奏能不能对上。如果跟着鼓点按还是一直被判早或判晚，打击感会差很多，玩家也很难靠判定练得更准。我以音乐的播放位置为基准，按歌曲设置的偏移换算成谱面时间。Android 上还会扣掉估算的音频输出延迟，让时钟尽量贴近玩家实际听到的音乐。手机的音频游标会分段更新，我让时钟按帧推进，小偏差逐步修正，大偏差尽快对齐，减少音符移动时的跳动。画面上的音符位置和击打判定都用这一个时钟，让玩家跟着听到的节奏打时，判定能更准确地反映有没有打准。</p>
 <section class="system-topic" id="topic-song-offset" aria-labelledby="heading-song-offset"><h2 id="heading-song-offset">谱面时间与歌曲偏移（chart time and song offset）</h2><div class="topic-body"><div><p>波形显示音乐文件中的位置，音符、变速点和扫描页使用谱面时间。编辑器、Windows 试玩和 Android 播放器共用同一对正反换算。预备阶段取「负预备时长」和「负歌曲偏移」中较早的时刻开始，确保第一拍之前需要播放的音乐也能按时启动。</p></div><div class="system-evidence"><p class="system-proof">偏移设为 +0.10 s 时，音乐从谱面 −0.10 s 开始。偏移回归把音乐游标放到 1.10 s，对谱面 1.00 s 的音符执行判定，结果为 Perfect。这个用例同时检查偏移符号和换算实际进入判定的路径。</p><pre><code>chartTime = musicTime − songOffset
 musicTime = chartTime + songOffset</code></pre><p class="system-source"><span>实现与回归</span> <code>SongClock.h</code> · <code>songclock::chartTime</code> · <code>audio_offset_test.cpp</code></p></div></div><details class="source-sample" id="source-song-offset"><summary><span><strong>音频时间、谱面时间与开场预滚</strong><span class="source-location" dir="ltr">engine/src/game/SongClock.h · L18–30</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>inline double chartTime(double musicSec, double offset) { return musicSec - offset; }
 inline double musicTime(double chartSec, double offset) { return chartSec + offset; }
