@@ -448,3 +448,5 @@ html:has(#film-dialog[open]) { overflow: hidden; }
 .gallery-film-heading h3 { font: 500 clamp(22px,2.7vw,33px)/1.2 var(--serif); }
 .gallery-film-heading span { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .gallery-film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--night); }
+
+.challenge-intro { margin-top: 10px; max-width: 72ch; color: var(--muted); font-size: clamp(16px,1.35vw,20px); line-height: 1.6; }
