@@ -445,3 +445,7 @@ html:has(#film-dialog[open]) { overflow: hidden; }
 .project-motivation p { max-width: 70ch; font-size: clamp(17px,1.35vw,20px); }
 .project-motivation p + p { margin-top: 1em; }
 :lang(zh-CN) .project-motivation cite { font-style: normal; }
+
+.gallery-film { margin-top: clamp(14px,2vw,24px); }
+.gallery-film .outline-link { min-height: 44px; }
+.gallery-film .outline-link span { color: var(--muted); font-variant-numeric: tabular-nums; }
