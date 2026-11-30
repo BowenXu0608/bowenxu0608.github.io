@@ -27,14 +27,16 @@
   revealLinkedChallenge();
   window.addEventListener("hashchange", revealLinkedChallenge);
 
-  const film = query("#film-dialog");
+  const inlineFilm = query("#inline-film");
+  const filmDialog = query("#film-dialog");
+  const film = inlineFilm || filmDialog;
   const reel = film?.querySelector("video");
   const connection = typeof navigator === "undefined" ? null : navigator.connection;
   const saveData = connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || "");
   const warmedImages = new Set();
   const pendingImages = new Set();
   function warmImage(img, expandedSizes) {
-    if (saveData || typeof Image === "undefined" || film?.open) return;
+    if (saveData || typeof Image === "undefined" || filmDialog?.open || (reel && !reel.paused)) return;
     const source = img?.src;
     if (!source) return;
     const sizes = expandedSizes || img.sizes || "100vw";
@@ -102,19 +104,20 @@
   function fallbackFilm() {
     if (usingFallback || !reel.dataset.fallback) return;
     usingFallback = true;
-    const time = reel.currentTime || filmStart;
+    const time = reel.readyState >= 1 ? reel.currentTime : filmStart;
+    const resume = !reel.paused || filmDialog?.open;
     if (adaptive) { adaptive.destroy(); adaptive = null; }
     reel.dataset.transport = "mp4-fallback";
     reel.src = reel.dataset.fallback;
     reel.preload = "auto";
     reel.addEventListener("loadedmetadata", () => {
       reel.currentTime = time;
-      if (film.open) reel.play()?.catch(() => {});
+      if (resume && (!filmDialog || filmDialog.open)) reel.play()?.catch(() => {});
     }, {once:true});
     reel.load();
   }
   function prepareFilm(startTime = null) {
-    if (!reel.dataset.stream || location.protocol === "file:") {
+    if (!reel.dataset.stream || location.protocol === "file:" || (inlineFilm && !streamReady && reel.readyState >= 1)) {
       reel.preload = "auto";
       return;
     }
@@ -161,7 +164,7 @@
         reel.dataset.waiting = "true";
         reel.addEventListener("loadedmetadata", () => {
           delete reel.dataset.waiting;
-          if (film.open) reel.currentTime = filmStart;
+          if (!filmDialog || filmDialog.open) reel.currentTime = filmStart;
         }, {once: true});
       }
     }
@@ -169,18 +172,32 @@
     const result = reel.play();
     if (result) result.catch(() => {});
   }
-  if (film && typeof film.showModal === "function") {
+  if (inlineFilm && !saveData && typeof IntersectionObserver === "function") {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      if (reel.paused && reel.readyState === 0) prepareFilm();
+    }, {threshold: 0.15});
+    observer.observe(reel);
+  }
+  if (reel && (inlineFilm || typeof filmDialog?.showModal === "function")) {
     list("[data-film]").forEach(link => {
       const prepare = () => { if (!saveData) prepareFilm(); };
       link.addEventListener("pointerenter", prepare);
       link.addEventListener("focus", prepare);
       link.addEventListener("touchstart", prepare, {passive:true});
       link.addEventListener("click", event => {
-        event.preventDefault(); open(film); playAt(Number(link.dataset.start) || 0);
+        event.preventDefault();
+        if (filmDialog) open(filmDialog);
+        else {
+          inlineFilm.scrollIntoView({block: "start"});
+          reel.focus({preventScroll: true});
+        }
+        playAt(Number(link.dataset.start) || 0);
       });
     });
-    film.addEventListener("close", () => {
-      if (film.open) return;
+    filmDialog?.addEventListener("close", () => {
+      if (filmDialog.open) return;
       reel.pause();
       if (adaptive) { adaptive.stopLoad(); streamPaused = true; }
     });
