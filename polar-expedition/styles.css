@@ -398,15 +398,12 @@ html:has(#film-dialog[open]) { overflow: hidden; }
 .technical-optimization { margin-top: clamp(28px,4vw,48px); }
 :lang(zh-CN) .technical-card p { line-height: 1.72; }
 
-.technical-overview .challenges-section { margin-top: clamp(32px,4.8vw,60px); padding: 0; border-top: 2px solid var(--ink); }
-.challenge-disclosure > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; padding-block: clamp(16px,2.5vw,30px); }
-.challenge-disclosure > summary::-webkit-details-marker { display: none; }
-.challenge-disclosure > summary h2 { font: 500 clamp(29px,3.4vw,44px)/1.16 var(--serif); }
-.challenge-toggle { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border: 1px solid #839b92; border-radius: 50%; }
-.challenge-toggle::before { content: "+"; font-size: 24px; line-height: 1; }
-.challenge-disclosure[open] > summary .challenge-toggle::before { content: "−"; }
-.challenge-disclosure > summary:hover .challenge-toggle { color: white; background: #284d48; }
-.challenge-disclosure .chapter-story:first-of-type { margin-top: 0; }
+.technical-overview .challenges-section { margin-top: clamp(32px,4.8vw,60px); padding: clamp(16px,2.5vw,30px) 0 0; border-top: 2px solid var(--ink); }
+.technical-overview .challenges-section > h2 { font: 500 clamp(29px,3.4vw,44px)/1.16 var(--serif); }
+.chapter-story > .challenge-problem { margin-top: 10px; }
+.challenge-disclosure { margin-top: 4px; }
+.challenge-disclosure > summary { width: fit-content; min-height: 44px; padding-block: 10px; cursor: pointer; color: #2c5754; font-size: 16px; font-weight: 600; }
+.challenge-disclosure > summary:hover { text-decoration: underline; text-underline-offset: .2em; }
 
 .technical-detail { padding-top: clamp(26px,4vw,54px); }
 .technical-return { display: inline-block; font-weight: 600; color: #2c5754; text-decoration: underline; text-underline-offset: .2em; }
