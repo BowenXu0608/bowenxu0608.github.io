@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="把每根手指的接触时刻和屏幕位置，换成玩法能用的时间、手势和轨道。">
+  <meta name="description" content="点击、长按和滑动是音游里常见的音符，天空音符和长链也各有自己的打法。我设计输入时，会先想清楚每种音符要玩家做什么，再决定给动作留多少余地。手指稍微落偏一点，也该有机会打中。左右手快速交替时，每一下也都要分得清。">
   <title>输入与手势 · Music Game Engine</title>
   <link rel="icon" href="assets/mge.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="zh-CN" href="system-input.html">
@@ -49,7 +49,7 @@
   <main id="main" class="shell">
     <article class="detail-page system-detail" id="system-input" aria-labelledby="title-input">
       <h1 id="title-input">输入与手势 <span class="term" lang="en">（Input &amp; Gestures）</span></h1>
-      <p class="system-lead">把每根手指的接触时刻和屏幕位置，换成玩法能用的时间、手势和轨道。</p>
+      <p class="system-lead">点击、长按和滑动是音游里常见的音符，天空音符和长链也各有自己的打法。我设计输入时，会先想清楚每种音符要玩家做什么，再决定给动作留多少余地。手指稍微落偏一点，也该有机会打中。左右手快速交替时，每一下也都要分得清。</p>
 <section class="system-topic" id="topic-event-time" aria-labelledby="heading-event-time"><h2 id="heading-event-time">触摸时间戳与谱面同步（touch timestamps）</h2><div class="topic-body"><div><p>Android 一次移动回调可能携带多个历史触点。引擎按各自的单调时钟时间戳展开这些采样，记录最近一次系统时钟与谱面时钟的对应关系。事件与同步点相减后限制在 −250 到 +100 ms，再加回同步点的谱面时间，同一渲染帧内的触点因此仍有先后。</p></div><div class="system-evidence"><p class="system-proof">例如同步点对应谱面 10.000 s，早 12 ms 和早 4 ms 的两个采样分别映射到 9.988 s 与 9.996 s。这是换算示例。S21 的独立多指回放让六指同刻落下，两种音符外观各跑两次，每轮记录六个不同音符 ID 和六个 Perfect。</p><pre><code>Δ = clamp(touchMono − syncMono, −0.250, +0.100)
 eventChartTime = syncedChartTime + Δ</code></pre><p class="system-source"><span>实现与回归</span> <code>AndroidEngine.cpp</code> · <code>GestureRecognizer.cpp</code> · <code>TouchTypes.h</code></p></div></div><details class="source-sample" id="source-event-time"><summary><span><strong>将触摸事件时刻换算为各玩法的判定时间</strong><span class="source-location" dir="ltr">engine/src/android/AndroidEngine.cpp · L99–123</span></span><span class="source-action"><span class="when-closed">查看代码</span><span class="when-open">收起代码</span></span></summary><pre dir="ltr"><code>m_input.setGestureCallback([this](const GestureEvent&amp; evt) {
     if (m_screen != GameScreen::Gameplay || !m_activeMode) return;
