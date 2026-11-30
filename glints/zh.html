@@ -31,8 +31,8 @@
           <a class="source-download" href="https://github.com/BowenXu0608/glints-rendering/archive/559d5801a4508273618657d772e65f1ccaa61756.zip"><span aria-hidden="true">↓</span> 下载源代码包（ZIP）</a>
         </div>
         <div class="intro-copy">
-          <p>我完成了 GAMES101 大作业中的一个选题「渲染复杂表面的闪光（Glints）效果」（§2.2.5）。我根据 Yan 等人 2016 年的论文，用 C++ 实现了 P-NDF，从高分辨率法线贴图估计像素覆盖范围内的法线分布。</p>
-          <p>我让一盏小方灯扫过带划痕的金属板，分别用 P-NDF、单点法线和平滑 Beckmann 模型渲染同一个场景。</p>
+          <p>我学完了 GAMES101，并跟着课程完成了作业 1 到 8。之后，我按照大作业的指引，尝试实现「渲染复杂表面的闪光（Glints）效果」（§2.2.5）这一选题。</p>
+          <p>我用高分辨率法线贴图渲染金属板上细划痕的镜面闪光。C++ 实现采用 Yan 等人 2016 年论文中的 P-NDF 方法，用四维高斯描述法线如何随贴图位置变化，再算出每个像素覆盖范围内的法线分布。小方灯扫过板面时，不同位置的划痕会把光反射进相机，形成不断变化的弧形高光。</p>
           <p class="topic-papers">选题推荐论文 <a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints.pdf">Yan 等（2014）</a> · <a class="paper-link" href="https://sites.cs.ucsb.edu/~lingqi/publications/paper_glints2.pdf">Yan 等（2016）</a></p>
         </div>
       </div>
